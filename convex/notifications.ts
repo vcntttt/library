@@ -23,6 +23,7 @@ import {
 	mergeEpisodicMetadata,
 	mergeMangaMetadata,
 	nextReadProgress,
+	shouldDiscardEvent,
 	type ReleasePayload,
 } from "./lib/notifications";
 import {
@@ -41,6 +42,9 @@ const MAX_POLL_LIMIT = 50;
 const EVENT_LEASE_MS = 2 * 60 * 1000;
 const TRACKING_BATCH_SIZE = 50;
 const LEGACY_BACKFILL_BATCH_SIZE = 50;
+const LEGACY_BACKFILL_DONE = "__done__";
+const EVENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const PURGE_BATCH_SIZE = 500;
 const TRACKED_MANGA_TYPES = ["manga", "manhwa"] as const;
 const TRACKED_MANGA_STATUSES = [
 	"in-progress",
@@ -252,13 +256,13 @@ export const pull = mutation({
 			.take(MAX_POLL_LIMIT * 4);
 		await Promise.all(
 			processingRows.map(async (row) => {
-				if ((row.leaseExpiresAt ?? 0) <= now) {
-					await ctx.db.patch(row._id, {
-						status: "pending",
-						leaseExpiresAt: undefined,
-						updatedAt: now,
-					});
-				}
+				if ((row.leaseExpiresAt ?? 0) > now) return;
+				await ctx.db.patch(
+					row._id,
+					shouldDiscardEvent(row.attempts)
+						? discardPatch(now, row.lastError)
+						: { status: "pending", leaseExpiresAt: undefined, updatedAt: now },
+				);
 			}),
 		);
 
@@ -272,7 +276,25 @@ export const pull = mutation({
 
 		const events = await Promise.all(
 			candidates.map(async (row) => {
+				if (shouldDiscardEvent(row.attempts)) {
+					await ctx.db.patch(row._id, discardPatch(now, row.lastError));
+					return null;
+				}
 				const attempts = row.attempts + 1;
+				// Una fila legacy malformada no debe bloquear la cola: se descarta con su error.
+				let payload: ReturnType<typeof toPayload>;
+				try {
+					payload = toPayload(row);
+				} catch (error) {
+					await ctx.db.patch(row._id, {
+						...discardPatch(
+							now,
+							`evento-invalido: ${error instanceof Error ? error.message : "desconocido"}`,
+						),
+						attempts,
+					});
+					return null;
+				}
 				await ctx.db.patch(row._id, {
 					status: "processing",
 					attempts,
@@ -280,16 +302,11 @@ export const pull = mutation({
 					leaseExpiresAt: now + EVENT_LEASE_MS,
 					updatedAt: now,
 				});
-				return {
-					eventId: row.eventId,
-					attempts,
-					lastAttemptAt: now,
-					payload: toPayload(row),
-				};
+				return { eventId: row.eventId, attempts, lastAttemptAt: now, payload };
 			}),
 		);
 
-		return { events };
+		return { events: events.filter((event) => event !== null) };
 	},
 });
 
@@ -316,10 +333,15 @@ export const ack = mutation({
 
 		const now = Date.now();
 		if (status === "failed") {
+			const lastError = error?.trim() || "error-desconocido";
+			if (shouldDiscardEvent(event.attempts)) {
+				await ctx.db.patch(event._id, discardPatch(now, lastError));
+				return { ok: true, status: "delivered" as const };
+			}
 			await ctx.db.patch(event._id, {
 				status: "pending",
 				leaseExpiresAt: undefined,
-				lastError: error?.trim() || "error-desconocido",
+				lastError,
 				updatedAt: now,
 			});
 			return { ok: true, status: "pending" as const };
@@ -706,6 +728,27 @@ export const enqueueReleaseNotification = internalMutation({
 	},
 });
 
+// Los eventos entregados solo sirven de historial reciente; el cron diario los purga.
+export const purgeDeliveredEvents = internalMutation({
+	args: {},
+	handler: async (ctx) => {
+		const cutoff = Date.now() - EVENT_RETENTION_MS;
+		let deleted = 0;
+		for (;;) {
+			const batch = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_status_createdAt", (q) =>
+					q.eq("status", "delivered").lte("createdAt", cutoff),
+				)
+				.take(PURGE_BATCH_SIZE);
+			await Promise.all(batch.map((row) => ctx.db.delete(row._id)));
+			deleted += batch.length;
+			if (batch.length < PURGE_BATCH_SIZE) break;
+		}
+		return { deleted };
+	},
+});
+
 async function findEventByEventId(ctx: MutationCtx, eventId: string) {
 	return await ctx.db
 		.query("notificationEvents")
@@ -814,6 +857,7 @@ async function backfillLegacyEventOwners(
 	userId: Id<"users">,
 ) {
 	const state = await findWorkerState(ctx, userId, "legacy-events");
+	if (state?.cursor === LEGACY_BACKFILL_DONE) return;
 	const result = await ctx.db
 		.query("notificationEvents")
 		.order("asc")
@@ -832,8 +876,20 @@ async function backfillLegacyEventOwners(
 		ctx,
 		userId,
 		"legacy-events",
-		result.isDone ? undefined : result.continueCursor,
+		result.isDone ? LEGACY_BACKFILL_DONE : result.continueCursor,
 	);
+}
+
+// Saca un evento de la cola sin entregarlo: tope de reintentos o payload inválido.
+function discardPatch(now: number, lastError: string | undefined) {
+	return {
+		status: "delivered" as const,
+		deliveredAt: now,
+		lastAttemptAt: now,
+		lastError: lastError?.trim() || "tope-de-reintentos",
+		leaseExpiresAt: undefined,
+		updatedAt: now,
+	};
 }
 
 async function requireNotificationUserId(ctx: MutationCtx) {

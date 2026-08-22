@@ -155,3 +155,10 @@ export function nextReadProgress(args: {
 	const progressTotal = Math.max(args.currentTotal ?? 0, args.chapter);
 	return { progressCurrent, progressTotal, alreadyRead };
 }
+
+export const MAX_EVENT_ATTEMPTS = 10;
+
+// Devuelve true cuando la fila debe salir definitivamente de la cola.
+export function shouldDiscardEvent(attempts: number) {
+	return attempts >= MAX_EVENT_ATTEMPTS;
+}

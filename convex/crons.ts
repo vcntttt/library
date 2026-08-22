@@ -26,4 +26,11 @@ crons.interval(
 	{},
 );
 
+crons.interval(
+	"purge delivered notification events",
+	{ hours: 24 },
+	internal.notifications.purgeDeliveredEvents,
+	{},
+);
+
 export default crons;

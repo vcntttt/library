@@ -6,6 +6,8 @@ import {
 	mergeAcknowledgedMangaMetadata,
 	mergeEpisodicMetadata,
 	nextReadProgress,
+	MAX_EVENT_ATTEMPTS,
+	shouldDiscardEvent,
 } from "./notifications";
 
 describe("isSameSecret", () => {
@@ -121,5 +123,13 @@ describe("notification domain helpers", () => {
 			episodesAired: 12,
 			lastNotifiedEpisode: 12,
 		});
+	});
+
+	it("discards events only at the retry ceiling", () => {
+		expect(MAX_EVENT_ATTEMPTS).toBe(10);
+		expect(shouldDiscardEvent(0)).toBe(false);
+		expect(shouldDiscardEvent(9)).toBe(false);
+		expect(shouldDiscardEvent(10)).toBe(true);
+		expect(shouldDiscardEvent(11)).toBe(true);
 	});
 });
