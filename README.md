@@ -128,6 +128,7 @@ Configurar en `.env.local` o copiar desde `.env.example`:
 - `READING_SYNC_URL` (opcional, URL pública de Library para `reading:sync`)
 - `LIBRARY_MCP_SECRET` (token Bearer del servidor MCP en `/mcp`; sin él la ruta responde 503)
 - `ALFRED_NOTIFY_USER_EMAIL` (email del único usuario cuyas obras se envían a Alfred)
+- `SIGNUP_INVITE_CODE` (código obligatorio para crear una cuenta; sin esta variable el registro queda cerrado)
 
 ## Scripts
 
@@ -176,6 +177,7 @@ Para deploy en Dokploy necesitás estas variables en el entorno de build/runtime
 - `READING_SYNC_URL` (opcional)
 - `LIBRARY_MCP_SECRET`
 - `ALFRED_NOTIFY_USER_EMAIL` (email del único usuario cuyas obras se envían a Alfred)
+- `SIGNUP_INVITE_CODE` (código obligatorio para crear una cuenta)
 
 ### Verificación E2E en navegador
 
