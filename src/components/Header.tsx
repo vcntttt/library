@@ -10,17 +10,20 @@ const navItems = [
 		to: "/",
 		label: "Panel",
 		isActive: (pathname: string) => pathname === "/",
+		requiresReadingAccess: false,
 	},
 	{
 		to: "/biblioteca",
 		label: "Biblioteca",
 		isActive: (pathname: string) =>
 			pathname.startsWith("/biblioteca") || pathname.startsWith("/obra/"),
+		requiresReadingAccess: false,
 	},
 	{
 		to: "/explorar",
 		label: "Explorar",
 		isActive: (pathname: string) => pathname.startsWith("/explorar"),
+		requiresReadingAccess: false,
 	},
 	{
 		to: "/lectura",
