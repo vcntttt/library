@@ -60,7 +60,7 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		current: number;
 		total: number;
 	} | null>(null);
-	const [progressError, setProgressError] = useState<string | null>(null);
+	const [actionError, setActionError] = useState<string | null>(null);
 
 	const obraId = obra.id as Id<"obras">;
 	const hasProgress = obra.type !== "movie";
@@ -83,11 +83,28 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 
 	const closePicker = () => {
 		setProgressDraft(null);
+		setActionError(null);
 		setTimeout(() => setIsPickerOpen(false), 10);
 	};
 
+	// Ejecuta una mutación del picker y deja su error visible; devuelve false si no se guardó.
+	const attempt = async (action: () => Promise<unknown>, fallback: string) => {
+		setActionError(null);
+		try {
+			await action();
+			return true;
+		} catch (error) {
+			setActionError(error instanceof Error ? error.message : fallback);
+			return false;
+		}
+	};
+
 	const handleStatusChange = async (nextStatus: ObraStatus) => {
-		await updateObra({ id: obraId, patch: { status: nextStatus } });
+		const saved = await attempt(
+			() => updateObra({ id: obraId, patch: { status: nextStatus } }),
+			"No se pudo cambiar el estado.",
+		);
+		if (!saved) return;
 		closePicker();
 
 		if (nextStatus === "finished" && shouldOfferReview(obra)) {
@@ -117,18 +134,12 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 			patch.progress = null;
 		}
 
-		setProgressError(null);
-		try {
-			await updateObra({ id: obraId, patch });
-		} catch (error) {
-			// Se descarta el borrador para mostrar el valor guardado, no uno que no llegó al servidor.
-			setProgressDraft(null);
-			setProgressError(
-				error instanceof Error
-					? error.message
-					: "No se pudo guardar el progreso.",
-			);
-		}
+		const saved = await attempt(
+			() => updateObra({ id: obraId, patch }),
+			"No se pudo guardar el progreso.",
+		);
+		// Se descarta el borrador para mostrar el valor guardado, no uno que no llegó al servidor.
+		if (!saved) setProgressDraft(null);
 	};
 
 	const handleMarkUpToDate = async () => {
@@ -140,8 +151,11 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		if (obra.status !== "in-progress") {
 			patch.status = "in-progress";
 		}
-		await updateObra({ id: obraId, patch });
-		closePicker();
+		const saved = await attempt(
+			() => updateObra({ id: obraId, patch }),
+			"No se pudo marcar al día.",
+		);
+		if (saved) closePicker();
 	};
 
 	const handleSeasonProgressChange = async (next: {
@@ -149,14 +163,18 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		current: number;
 		total: number;
 	}) => {
-		await updateObra({
-			id: obraId,
-			patch: {
-				progress: { current: next.current, total: next.total },
-				progressSeasons: next.seasons,
-				...startedStatusPatch(obra.status, next.current),
-			},
-		});
+		await attempt(
+			() =>
+				updateObra({
+					id: obraId,
+					patch: {
+						progress: { current: next.current, total: next.total },
+						progressSeasons: next.seasons,
+						...startedStatusPatch(obra.status, next.current),
+					},
+				}),
+			"No se pudo guardar la temporada.",
+		);
 	};
 
 	const handleFinishSeason = async (next: {
@@ -168,20 +186,24 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		const shouldFinishObra =
 			next.isLastSeason && isMetadataFinished(obra.metadata?.status);
 		const completedTotal = Math.max(next.total, progressTotal);
-		await updateObra({
-			id: obraId,
-			patch: {
-				progress: {
-					current: shouldFinishObra ? completedTotal : next.current,
-					total: completedTotal,
-				},
-				progressSeasons: next.seasons,
-				...(shouldFinishObra
-					? { status: "finished" as const }
-					: startedStatusPatch(obra.status, next.current)),
-			},
-		});
-		if (!shouldFinishObra) return;
+		const saved = await attempt(
+			() =>
+				updateObra({
+					id: obraId,
+					patch: {
+						progress: {
+							current: shouldFinishObra ? completedTotal : next.current,
+							total: completedTotal,
+						},
+						progressSeasons: next.seasons,
+						...(shouldFinishObra
+							? { status: "finished" as const }
+							: startedStatusPatch(obra.status, next.current)),
+					},
+				}),
+			"No se pudo terminar la temporada.",
+		);
+		if (!saved || !shouldFinishObra) return;
 		setIsSeasonEditorOpen(false);
 		closePicker();
 		if (shouldOfferReview(obra)) setIsReviewOpen(true);
@@ -256,6 +278,12 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 						))}
 					</div>
 
+					{actionError && !showProgress && (
+						<p role="alert" className="px-4 pb-3 text-sm text-destructive">
+							{actionError}
+						</p>
+					)}
+
 					{showProgress && (
 						<>
 							<div className="border-t border-border" />
@@ -263,7 +291,7 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 								obra={obra}
 								current={displayedProgressCurrent}
 								total={displayedProgressTotal}
-								error={progressError}
+								error={actionError}
 								onProgressChange={handleProgressChange}
 								onOpenSeasonEditor={() => setIsSeasonEditorOpen(true)}
 							/>

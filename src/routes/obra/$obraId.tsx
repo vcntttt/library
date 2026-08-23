@@ -619,6 +619,7 @@ function ObraAuthed({
 	const doc = useQuery(convexApi.obras.get, { id: convexId });
 	const removeObra = useMutation(convexApi.obras.remove);
 	const [isEditOpen, setIsEditOpen] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	if (doc === undefined) {
 		return <ObraPageSkeleton />;
@@ -650,7 +651,14 @@ function ObraAuthed({
 	const technicalItems = buildTechnicalItems(obra);
 
 	const handleDelete = async () => {
-		await removeObra({ id: convexId });
+		try {
+			await removeObra({ id: convexId });
+		} catch (error) {
+			setDeleteError(
+				error instanceof Error ? error.message : "No se pudo eliminar.",
+			);
+			return;
+		}
 		navigate({ to: "/biblioteca" });
 	};
 
@@ -677,6 +685,12 @@ function ObraAuthed({
 					onEdit={handleOpenEdit}
 					onOpenReadingLink={handleOpenReadingLink}
 				/>
+
+				{deleteError && (
+					<p role="alert" className="text-sm text-destructive">
+						{deleteError}
+					</p>
+				)}
 
 				<ObraDetailView
 					obra={obra}
