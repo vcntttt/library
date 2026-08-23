@@ -477,6 +477,36 @@ export const remove = mutation({
 				await ctx.db.delete(quote._id);
 			}),
 		);
+
+		// Sin esto, el documento seguiría "vinculado" a una obra inexistente y su progreso dejaría de proyectarse sin aviso.
+		const now = Date.now();
+		const readingDocuments = await ctx.db
+			.query("readingDocuments")
+			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+			.collect();
+		await Promise.all(
+			readingDocuments
+				.filter((document) => document.obraId === id)
+				.map((document) =>
+					ctx.db.patch(document._id, { obraId: undefined, updatedAt: now }),
+				),
+		);
+
+		// Alfred no debe recibir avisos de una obra borrada.
+		for (const status of ["pending", "processing"] as const) {
+			const queued = await ctx.db
+				.query("notificationEvents")
+				.withIndex("by_user_status_createdAt", (q) =>
+					q.eq("userId", userId).eq("status", status),
+				)
+				.collect();
+			await Promise.all(
+				queued
+					.filter((event) => event.obraId === id)
+					.map((event) => ctx.db.delete(event._id)),
+			);
+		}
+
 		await ctx.db.delete(id);
 		return { id };
 	},
