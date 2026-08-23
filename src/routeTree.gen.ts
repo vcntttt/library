@@ -9,9 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as VariantCRouteImport } from './routes/variant-c'
-import { Route as VariantBRouteImport } from './routes/variant-b'
-import { Route as VariantARouteImport } from './routes/variant-a'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LecturaRouteImport } from './routes/lectura'
@@ -37,21 +34,6 @@ import { Route as InternalAlfredNotificationsMarkReadRouteImport } from './route
 import { Route as InternalAlfredNotificationsAckRouteImport } from './routes/internal/alfred/notifications/ack'
 import { Route as ApiInternalReadingSyncRouteImport } from './routes/api/internal/reading/sync'
 
-const VariantCRoute = VariantCRouteImport.update({
-  id: '/variant-c',
-  path: '/variant-c',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VariantBRoute = VariantBRouteImport.update({
-  id: '/variant-b',
-  path: '/variant-b',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const VariantARoute = VariantARouteImport.update({
-  id: '/variant-a',
-  path: '/variant-a',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
@@ -185,9 +167,6 @@ export interface FileRoutesByFullPath {
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/variant-a': typeof VariantARoute
-  '/variant-b': typeof VariantBRoute
-  '/variant-c': typeof VariantCRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
   '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
@@ -213,9 +192,6 @@ export interface FileRoutesByTo {
   '/ideas': typeof IdeasRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/variant-a': typeof VariantARoute
-  '/variant-b': typeof VariantBRoute
-  '/variant-c': typeof VariantCRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
   '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
@@ -243,9 +219,6 @@ export interface FileRoutesById {
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/variant-a': typeof VariantARoute
-  '/variant-b': typeof VariantBRoute
-  '/variant-c': typeof VariantCRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
   '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
@@ -274,9 +247,6 @@ export interface FileRouteTypes {
     | '/lectura'
     | '/login'
     | '/mcp'
-    | '/variant-a'
-    | '/variant-b'
-    | '/variant-c'
     | '/lectura/documentos'
     | '/lectura/inbox'
     | '/obra/$obraId'
@@ -302,9 +272,6 @@ export interface FileRouteTypes {
     | '/ideas'
     | '/login'
     | '/mcp'
-    | '/variant-a'
-    | '/variant-b'
-    | '/variant-c'
     | '/lectura/documentos'
     | '/lectura/inbox'
     | '/obra/$obraId'
@@ -331,9 +298,6 @@ export interface FileRouteTypes {
     | '/lectura'
     | '/login'
     | '/mcp'
-    | '/variant-a'
-    | '/variant-b'
-    | '/variant-c'
     | '/lectura/documentos'
     | '/lectura/inbox'
     | '/obra/$obraId'
@@ -361,9 +325,6 @@ export interface RootRouteChildren {
   LecturaRoute: typeof LecturaRouteWithChildren
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
-  VariantARoute: typeof VariantARoute
-  VariantBRoute: typeof VariantBRoute
-  VariantCRoute: typeof VariantCRoute
   ObraObraIdRoute: typeof ObraObraIdRoute
   ApiIdeasContentRoute: typeof ApiIdeasContentRoute
   ApiIdeasSyncRoute: typeof ApiIdeasSyncRoute
@@ -381,27 +342,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/variant-c': {
-      id: '/variant-c'
-      path: '/variant-c'
-      fullPath: '/variant-c'
-      preLoaderRoute: typeof VariantCRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/variant-b': {
-      id: '/variant-b'
-      path: '/variant-b'
-      fullPath: '/variant-b'
-      preLoaderRoute: typeof VariantBRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/variant-a': {
-      id: '/variant-a'
-      path: '/variant-a'
-      fullPath: '/variant-a'
-      preLoaderRoute: typeof VariantARouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/mcp': {
       id: '/mcp'
       path: '/mcp'
@@ -597,9 +537,6 @@ const rootRouteChildren: RootRouteChildren = {
   LecturaRoute: LecturaRouteWithChildren,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
-  VariantARoute: VariantARoute,
-  VariantBRoute: VariantBRoute,
-  VariantCRoute: VariantCRoute,
   ObraObraIdRoute: ObraObraIdRoute,
   ApiIdeasContentRoute: ApiIdeasContentRoute,
   ApiIdeasSyncRoute: ApiIdeasSyncRoute,
