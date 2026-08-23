@@ -49,22 +49,21 @@ export const list = query({
 		const limit = normalizeLimit(input.limit);
 		let rows: Doc<"obras">[];
 
-		if (input.status) {
-			const status = input.status;
-			const type = input.type;
+		const { status, type } = input;
+		if (status) {
 			rows = await ctx.db
 				.query("obras")
 				.withIndex("by_user_status_updatedAt", (q) =>
-					(q as any).eq("userId", userId).eq("status", status),
+					q.eq("userId", userId).eq("status", status),
 				)
 				.filter((q) => (type ? q.eq(q.field("type"), type) : true))
 				.order("desc")
 				.take(limit);
-		} else if (input.type) {
+		} else if (type) {
 			rows = await ctx.db
 				.query("obras")
 				.withIndex("by_user_type_updatedAt", (q) =>
-					(q as any).eq("userId", userId).eq("type", input.type),
+					q.eq("userId", userId).eq("type", type),
 				)
 				.order("desc")
 				.take(limit);
