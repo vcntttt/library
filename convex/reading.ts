@@ -10,7 +10,7 @@ import {
 import {
 	isIntegrationOwner as checkIntegrationOwner,
 	requireIntegrationOwner,
-} from "../src/lib/reading/integration-owner";
+} from "./lib/integration-owner";
 import {
 	readingAnnotationStatusValidator,
 	readingDocumentInputValidator,
