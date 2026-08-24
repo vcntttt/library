@@ -14,7 +14,9 @@ export const list = query({
 			.order("desc")
 			.collect();
 
-		return rows.map(({ userId: _userId, ...idea }) => idea);
+		return rows.map(
+			({ userId: _userId, reviewLogs: _reviewLogs, ...idea }) => idea,
+		);
 	},
 });
 
@@ -30,7 +32,9 @@ export const listDue = query({
 			.order("asc")
 			.take(Math.min(Math.max(limit, 1), 100));
 
-		return rows.map(({ userId: _userId, ...idea }) => idea);
+		return rows.map(
+			({ userId: _userId, reviewLogs: _reviewLogs, ...idea }) => idea,
+		);
 	},
 });
 
