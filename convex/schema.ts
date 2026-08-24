@@ -94,8 +94,7 @@ export default defineSchema({
 			"userId",
 			"reviewStatus",
 			"updatedAt",
-		])
-		.index("by_manga_tracking", ["type", "status", "externalSource"]),
+		]),
 	obraQuotes: defineTable({
 		userId: v.id("users"),
 		obraId: v.id("obras"),
@@ -269,8 +268,7 @@ export default defineSchema({
 			}),
 		),
 	})
-		.index("by_user_startedAt", ["userId", "startedAt"])
-		.index("by_user_status_startedAt", ["userId", "status", "startedAt"]),
+		.index("by_user_startedAt", ["userId", "startedAt"]),
 	platformPreferences: defineTable({
 		userId: v.id("users"),
 		providers: v.array(v.string()),
