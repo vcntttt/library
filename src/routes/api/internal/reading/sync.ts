@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isSameSecret } from "@convex/lib/notifications";
 import { createFileRoute } from "@tanstack/react-router";
 import { createConvexServiceClient } from "@/lib/server/convex";
 import { json, jsonError } from "@/lib/server/http";
@@ -11,21 +11,24 @@ export const Route = createFileRoute("/api/internal/reading/sync")({
 				const ownerId = process.env.READING_INTEGRATION_OWNER_ID?.trim();
 				const expectedSecret = process.env.READING_SYNC_SECRET;
 				const rootPath = process.env.READING_BOOKS_PATH;
-				if (!ownerId) {
-					return jsonError(
-						"Falta configurar READING_INTEGRATION_OWNER_ID.",
-						503,
+				const missingConfig = [
+					["READING_INTEGRATION_OWNER_ID", ownerId],
+					["READING_SYNC_SECRET", expectedSecret],
+					["READING_BOOKS_PATH", rootPath],
+				].filter(([, value]) => !value);
+				// Antes de autenticar no se revela qué variable falta; queda en el log del servidor.
+				if (!ownerId || !expectedSecret || !rootPath) {
+					console.error(
+						"[reading/internal-sync] config incompleta",
+						missingConfig.map(([name]) => name),
 					);
+					return jsonError("Servicio no disponible.", 503);
 				}
-				if (!expectedSecret)
-					return jsonError("Falta configurar READING_SYNC_SECRET.", 503);
-				if (!rootPath)
-					return jsonError("Falta configurar READING_BOOKS_PATH.", 503);
 
 				const receivedSecret =
 					request.headers.get("x-reading-sync-secret") ??
 					request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-				if (!receivedSecret || !sameSecret(receivedSecret, expectedSecret)) {
+				if (!receivedSecret || !isSameSecret(receivedSecret, expectedSecret)) {
 					return jsonError("No autorizado.", 401);
 				}
 
@@ -45,12 +48,3 @@ export const Route = createFileRoute("/api/internal/reading/sync")({
 		},
 	},
 });
-
-function sameSecret(received: string, expected: string) {
-	const receivedBytes = Buffer.from(received);
-	const expectedBytes = Buffer.from(expected);
-	return (
-		receivedBytes.length === expectedBytes.length &&
-		timingSafeEqual(receivedBytes, expectedBytes)
-	);
-}
