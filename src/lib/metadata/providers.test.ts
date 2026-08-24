@@ -760,6 +760,57 @@ describe("metadata providers", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
+	it("ignores lookalike Amazon hosts when extracting an ASIN from a pasted URL", async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal("fetch", fetchMock);
+		const { searchMetadata } = await import("./providers");
+
+		const evilOutcome = await searchMetadata(
+			"amazon",
+			"https://evil-amazon.com/dp/B0DGMDXCCM",
+			"book",
+		);
+		expect(evilOutcome.provider).toBe("amazon");
+		expect(evilOutcome.results).toHaveLength(0);
+		expect(fetchMock).not.toHaveBeenCalled();
+
+		const regionalOutcome = await searchMetadata(
+			"amazon",
+			"https://www.amazon.es/dp/B0DGMDXCCM",
+			"book",
+		);
+		expect(regionalOutcome.provider).toBe("amazon");
+		expect(regionalOutcome.results).toHaveLength(0);
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("accepts Amazon subdomains like smile.amazon.com for pasted product URLs", async () => {
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(htmlResponse(amazonBookHtml));
+
+		vi.stubGlobal("fetch", fetchMock);
+		const { searchMetadata } = await import("./providers");
+
+		const outcome = await searchMetadata(
+			"amazon",
+			"https://smile.amazon.com/dp/B0DGMDXCCM",
+			"book",
+		);
+
+		expect(outcome.provider).toBe("amazon");
+		expect(outcome.results).toHaveLength(1);
+		expect(outcome.results[0]).toMatchObject({
+			source: "amazon",
+			id: "B0DGMDXCCM",
+			title: "Dokkōdō",
+		});
+		expect(fetchMock).toHaveBeenCalledWith(
+			"https://smile.amazon.com/dp/B0DGMDXCCM",
+			expect.objectContaining({ redirect: "error" }),
+		);
+	});
+
 	it("loads Amazon book details by ASIN", async () => {
 		const fetchMock = vi
 			.fn()

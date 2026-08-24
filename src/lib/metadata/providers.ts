@@ -1883,6 +1883,7 @@ async function getAmazonBookDetailsFromUrl(
 
 async function fetchAmazonBookHtml(url: string) {
 	const response = await fetchWithTimeout(url, {
+		redirect: "error",
 		headers: {
 			Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 			"Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
