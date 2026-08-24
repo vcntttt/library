@@ -15,13 +15,13 @@ import {
 	readingAnnotationStatusValidator,
 	readingDocumentInputValidator,
 } from "./lib/validators";
+import { decideObraProgressPatch } from "./lib/reading-projection";
 import {
 	buildAnnotationIdentity,
 	compareProgressSource,
 	isPossibleDuplicate,
 	matchAnnotationRows,
 	selectCanonicalProgress,
-	toEpochSeconds,
 } from "../src/lib/reading/reconciliation";
 
 const DEFAULT_LIMIT = 100;
@@ -796,44 +796,16 @@ async function projectProgressForDocument(
 		return;
 	}
 
-	const previousCurrent = obra.readingCurrentPercent ?? 0;
-	const fellAfterFinish =
-		obra.status === "finished" &&
-		selection.currentPercent !== undefined &&
-		selection.currentPercent + 0.2 < previousCurrent;
-	const patch: Partial<Doc<"obras">> = {
-		readingDocumentId: document._id,
-		readingProgressPercent: selection.maxPercent,
-		readingCurrentPercent: selection.currentPercent,
-		readingProgressUpdatedAt: now,
-		readingProgressSourceTimestamp: selection.selected?.sourceTimestamp,
-		readingProgressRevision: selection.selected?.revision,
-		readingProgressStatus: selection.completionStatus,
-		updatedAt: now,
-	};
-
-	if (
-		selection.currentPercent !== undefined &&
-		selection.currentPercent > 0 &&
-		obra.status === "backlog"
-	) {
-		patch.status = "in-progress";
-		patch.startedAt ??= now;
-	}
-	if (selection.completionStatus === "complete" && obra.status !== "finished") {
-		patch.status = "finished";
-		patch.finishedAt =
-			selection.selected?.sourceTimestamp !== undefined
-				? toEpochSeconds(selection.selected.sourceTimestamp) * 1000
-				: now;
-		if (!obra.reviewStatus && !obra.review) {
-			patch.reviewStatus = "pending";
-			patch.reviewRequestedAt = now;
-		}
-	}
-	if (fellAfterFinish && !obra.readingRereadSuggestedAt) {
-		patch.readingRereadSuggestedAt = now;
-	}
+	const patch = decideObraProgressPatch({
+		obra,
+		documentId: document._id,
+		currentPercent: selection.currentPercent,
+		maxPercent: selection.maxPercent,
+		completionStatus: selection.completionStatus,
+		sourceTimestamp: selection.selected?.sourceTimestamp,
+		revision: selection.selected?.revision,
+		now,
+	});
 	await ctx.db.patch(obra._id, patch);
 }
 
