@@ -1,7 +1,7 @@
 # Library
 
-Sistema personal para llevar el registro y la reflexion de libros, peliculas, series, anime y manga.
-Privado por defecto, enfocado en el pensamiento mas que en el consumo.
+Aplicación web privada multiusuario para llevar el registro y la reflexión de libros, películas, series, anime y manga.
+Privado por defecto, enfocado en el pensamiento más que en el consumo.
 
 ## Que es esto?
 
@@ -82,6 +82,8 @@ Estado actual: el modelo ya contempla `notes`/`review`, pero la UI todavia es ba
 - Auth: Convex Auth con email/password.
 - Cada usuario ve solo sus datos por scoping en funciones Convex.
 
+> **⚠️ Dev y prod comparten deployment Convex: nunca mutar datos reales fuera de flujos E2E.**
+
 ## Desarrollo local
 
 Instalar deps:
@@ -133,21 +135,31 @@ Configurar en `.env.local` o copiar desde `.env.example`:
 ## Scripts
 
 ```bash
+bun run dev
+bun run dev:web
+bun run web:dev
 bun run build
 bun run preview
 bun run test
-bun run lint
-bun run format
-bun run check
 bun run test:e2e
 bun run test:e2e:headed
 bun run test:e2e:ui
 bun run test:e2e:debug
 bun run test:e2e:install
+bun run format
+bun run lint
+bun run check
+bun run typecheck
 bun run convex:dev
 bun run convex:push
 bun run reading:sync
-bun run convex:deploy
+bun run secrets:import
+bun run secrets:check
+bun run secrets:audit
+bun run secrets:export
+bun run secrets:publish
+bun run deploy:dry-run
+bun run deploy:sync-only
 bun run deploy
 ```
 
@@ -224,7 +236,7 @@ Variables viejas para eliminar del deploy:
 - `BETTER_AUTH_URL`
 - `MANGA_RELEASE_WORKER_INTERVAL_MS`
 
-`bun run deploy` primero ejecuta `bun run convex:deploy` y despues triggerea Dokploy. La imagen de la app ya no corre migraciones al arrancar.
+`bun run deploy` despliega el deployment Convex (`deploy library --with-convex`) y después triggerea Dokploy. La imagen de la app ya no corre migraciones al arrancar.
 
 ## Filosofia de datos (direccion)
 
@@ -245,18 +257,23 @@ Export/import estructurado sigue siendo una posibilidad futura, pero la migraci�
 
 ## Estado
 
-Prototipo inicial, en evolucion constante como sistema personal.
+Aplicación web privada multiusuario en evolución constante; varias personas la usan a diario.
 
 Estado actual de trabajo:
 
-- `manga` es el tipo priorizado para uso diario.
-- El flujo de alta, detalle, progreso y notificaciones de manga ya está integrado.
-- La documentación de contexto del proyecto vive en [docs/project-context.md](/home/vrivera/dev/library/docs/project-context.md).
+- `manga` es el tipo priorizado para uso diario, con el flujo de alta, detalle, progreso y notificaciones pulido.
+- La integración de lectura KOReader está completa: sync automático, editor contextual EPUB y reseñas pendientes.
+- La documentación de contexto del proyecto vive en [docs/project-context.md](docs/project-context.md).
 
 ## Roadmap (corto)
 
-- Endurecer flujo de alta/login en Convex Auth
-- UI de notas y review
-- Progreso editable (current/total) y fechas (inicio/termino)
+Hecho:
+
+- Endurecer flujo de alta/login en Convex Auth (registro cerrado con código de invitación vía `SIGNUP_INVITE_CODE`)
+- Progreso editable (current/total) y fechas (inicio/término): hoja de edición con guardado automático
+- UI de notas y review: notas y citas por obra, ciclo de reseñas pendiente/completada/saltada
+
+Pendiente:
+
 - Etiquetas/filtros mas potentes
 - Export/import de datos estructurados
