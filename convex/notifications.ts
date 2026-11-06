@@ -116,10 +116,12 @@ export const checkForNewChapters = internalAction({
 							title: obra.title,
 							chapter: latestChapter,
 							source: recorded.metadata.latestChapterSource ?? source,
+							// La URL de lectura puede apuntar a un capítulo concreto
+							// (p. ej. ManhwaWeb); el link canónico siempre es de la serie.
 							url:
+								recorded.metadata.canonicalUrl ??
 								obra.readingUrl ??
-								obra.sourceUrl ??
-								recorded.metadata.canonicalUrl,
+								obra.sourceUrl,
 							detectedAt: Date.now(),
 						},
 					},

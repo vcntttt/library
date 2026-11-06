@@ -27,7 +27,8 @@
     "secrets:publish": "secrets-sync export dev --apply",
     "deploy:dry-run": "deploy library --dry-run --yes",
     "deploy:sync-only": "deploy library --sync-only",
-    "deploy": "deploy library --with-convex"
+    "deploy": "deploy library --with-convex",
+    "doctor": "npx react-doctor@latest"
   },
   "dependencies": {
     "@base-ui/react": "^1.0.0",

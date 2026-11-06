@@ -153,7 +153,7 @@ When the user describes a feature and asks for autonomous execution:
      code, docs, config, tests, or existing UI.
    - For medium/large features, ambiguous product behavior, user-facing
      workflow changes, data model changes, or anything that will be hard to
-     unwind after an automatic PR+merge, use `grill-me` to stress-test the
+     unwind, use `grill-me` to stress-test the
      plan one decision at a time before implementation.
    - For small bug fixes, copy tweaks, narrow test fixes, mechanical refactors,
      or clearly specified changes, skip `grill-me` and clarify only
@@ -169,25 +169,19 @@ When the user describes a feature and asks for autonomous execution:
    - `bun run test:e2e`
 5. Use Playwright/browser verification for user-facing flows.
 6. Commit atomically and avoid staging unrelated user changes.
-7. Push and open a draft PR automatically.
-8. Spawn an independent reviewer agent; it must not be the implementation
+7. Spawn an independent reviewer agent; it must not be the implementation
    thread.
-9. Fix blocking and should-fix review findings automatically when the fix does
+8. Fix blocking and should-fix review findings automatically when the fix does
    not change product intent or data semantics.
-10. Update the PR body with validation status, browser verification notes, and
-    known blockers.
 
 Loop safety rules:
 
 - Never use personal accounts for E2E.
 - Never mutate real user data outside an E2E-prefixed dedicated test account.
-- Never mark PRs ready-for-review without explicit user instruction.
 - Stop only for real blockers: missing credentials, risky data mutation,
   non-trivial git conflicts, inaccessible CI logs, or product ambiguity that
   changes visible behavior.
-- Default screenshots policy: rely on Playwright artifacts and summarize what
-  was verified in the PR. Do not commit `test-results/` or
-  `playwright-report/`.
+- Do not commit `test-results/` or `playwright-report/`.
 
 ### Naming
 
