@@ -45,7 +45,7 @@ bun run convex:dev
 bun run convex:push
 bun run convex:deploy
 
-# lint/format (Biome; tabs + double quotes)
+# lint/format (Biome)
 bun run lint
 bun run format
 bun run check
@@ -102,15 +102,12 @@ Generated files (do not edit): `src/routeTree.gen.ts`, `convex/_generated/*`.
 ### Formatting
 
 - Use Biome; do not hand-format large sections.
-- Indentation: tabs.
-- Quotes: double quotes.
 - Keep diffs minimal and consistent with surrounding code.
 
 ### Imports
 
 - Prefer path alias `@/*` for app imports (configured in `tsconfig.json`).
 - Use type-only imports when possible: `import type { ... } from ...`.
-- Let Biome organize imports; avoid manual reordering unless necessary.
 
 ### TypeScript
 
