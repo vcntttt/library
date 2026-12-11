@@ -7,6 +7,7 @@ import {
 	internalMutation,
 	internalQuery,
 	mutation,
+	query,
 	type ActionCtx,
 	type MutationCtx,
 } from "./_generated/server";
@@ -212,6 +213,22 @@ export const checkForNewEpisodes = internalAction({
 		});
 
 		return { checked, updated, enqueued };
+	},
+});
+
+// Señal reactiva para Alfred: cambia cuando entra un evento pendiente, y así Alfred
+// llama a `pull` al instante en vez de consultar la cola cada pocos segundos.
+export const latestPending = query({
+	args: { secret: v.string() },
+	returns: v.union(v.number(), v.null()),
+	handler: async (ctx, { secret }) => {
+		assertAlfredSecret(secret);
+		const newest = await ctx.db
+			.query("notificationEvents")
+			.withIndex("by_status_createdAt", (q) => q.eq("status", "pending"))
+			.order("desc")
+			.first();
+		return newest?.createdAt ?? null;
 	},
 });
 
