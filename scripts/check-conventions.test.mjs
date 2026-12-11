@@ -68,3 +68,29 @@ test("rejects unauthenticated public convex mutation", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("rejects leftover plans in docs/plans/", () => {
+  const dir = makeBase();
+  try {
+    mkdirSync(join(dir, "docs", "plans"), { recursive: true });
+    writeFileSync(join(dir, "docs", "plans", "old-plan.md"), "# Plan\n");
+    const res = runCheck(dir);
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr, /docs\/plans\//);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("rejects explicit any in src/lib/", () => {
+  const dir = makeBase();
+  try {
+    mkdirSync(join(dir, "src", "lib"), { recursive: true });
+    writeFileSync(join(dir, "src", "lib", "bad.ts"), "export const x: any = 1;\n");
+    const res = runCheck(dir);
+    assert.notEqual(res.status, 0);
+    assert.match(res.stderr, /evita 'any'/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

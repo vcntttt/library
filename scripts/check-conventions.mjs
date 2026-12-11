@@ -45,6 +45,31 @@ if (existsSync(convexRoot)) {
   }
 }
 
+// 4. Temporary plans under docs/plans/ must not remain merged in repo
+const plansDir = join(repoRoot, "docs", "plans");
+if (existsSync(plansDir) && readdirSync(plansDir).some((f) => f.endsWith(".md"))) {
+  errors.push("docs/plans/ contiene planes temporales que deben eliminarse antes de integrar");
+}
+
+// 5. No explicit `any` in src/lib/
+const libRoot = join(repoRoot, "src", "lib");
+if (existsSync(libRoot)) {
+  const walkLib = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkLib(full);
+      } else if (entry.isFile() && /\.(ts|tsx)$/.test(entry.name) && !entry.name.includes(".test.")) {
+        const text = readFileSync(full, "utf-8");
+        if (/:\s*any\b|\bas\s+any\b/.test(text)) {
+          errors.push(`evita 'any' explícito en ${relative(repoRoot, full)}`);
+        }
+      }
+    }
+  };
+  walkLib(libRoot);
+}
+
 if (errors.length > 0) {
   for (const e of errors) console.error(`check-conventions: ${e}`);
   process.exit(1);
