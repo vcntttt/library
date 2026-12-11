@@ -1,0 +1,52 @@
+#!/usr/bin/env node
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+
+const repoRoot = resolve(process.argv[2] ?? join(import.meta.dirname, ".."));
+const errors = [];
+
+// 1. No legacy .cursorrules boilerplate (Biome + TypeScript + Convex schema are source of truth)
+if (existsSync(join(repoRoot, ".cursorrules"))) {
+  errors.push(".cursorrules debe eliminarse: Biome, tsconfig.json y convex/schema.ts son la fuente de verdad");
+}
+
+// 2. Component files under src/components must use kebab-case (legacy Header.tsx allowlisted)
+const legacyComponentNames = new Set(["Header.tsx"]);
+const componentsRoot = join(repoRoot, "src", "components");
+if (existsSync(componentsRoot)) {
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.isFile() && entry.name.endsWith(".tsx") && !entry.name.endsWith(".test.tsx")) {
+        if (!legacyComponentNames.has(entry.name) && !/^[a-z0-9-]+\.tsx$/.test(entry.name)) {
+          errors.push(`componente debe usar kebab-case: ${relative(repoRoot, full)}`);
+        }
+      }
+    }
+  };
+  walk(componentsRoot);
+}
+
+// 3. Every Convex file exporting public mutation()/action() must check auth or internal secret
+const convexRoot = join(repoRoot, "convex");
+if (existsSync(convexRoot)) {
+  for (const entry of readdirSync(convexRoot, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) continue;
+    if (entry.name === "auth.ts" || entry.name === "http.ts") continue;
+    const full = join(convexRoot, entry.name);
+    const text = readFileSync(full, "utf-8");
+    const hasPublicWrite = /export\s+const\s+\w+\s*=\s*(?:mutation|action)\s*\(/.test(text);
+    const hasAuthGuard = /getAuthUserId|requireUserId|assertInternal|verifySecret|requireOwner|SECRET|secret/.test(text);
+    if (hasPublicWrite && !hasAuthGuard) {
+      errors.push(`convex/${entry.name}: exporta mutation/action público sin verificación de autenticación`);
+    }
+  }
+}
+
+if (errors.length > 0) {
+  for (const e of errors) console.error(`check-conventions: ${e}`);
+  process.exit(1);
+}
+console.log("check-conventions: ok");

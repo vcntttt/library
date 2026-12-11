@@ -16,7 +16,7 @@
     "test:e2e:install": "playwright install chromium",
     "format": "biome format",
     "lint": "biome lint",
-    "check": "biome check",
+    "check": "biome check && node scripts/check-conventions.mjs",
     "convex:dev": "convex dev",
     "convex:push": "convex dev --once",
     "reading:sync": "bun scripts/reading-sync.ts",
