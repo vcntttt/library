@@ -188,7 +188,7 @@ function readZipEntries(buffer: Uint8Array) {
 	return entries;
 }
 
-// Cota por entrada descomprimida: un EPUB malformado no debe inflar sin límite (zip bomb).
+// Cota por entrada descomprimida: un EPUB corrupto no debe inflar sin límite (zip bomb).
 export const MAX_ENTRY_BYTES = 10 * 1024 * 1024;
 
 export function readEntry(entries: Map<string, ZipEntry>, name: string) {
