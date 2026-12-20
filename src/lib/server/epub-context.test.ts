@@ -1,5 +1,24 @@
+import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { extractContextFromChapters } from "./epub-context";
+import {
+	extractContextFromChapters,
+	MAX_ENTRY_BYTES,
+	readEntry,
+} from "./epub-context";
+
+describe("readEntry", () => {
+	it("descarta una entrada que se infla por sobre el límite", () => {
+		const huge = Buffer.alloc(MAX_ENTRY_BYTES + 1024, 0x61);
+		const entries = new Map([
+			[
+				"ch1.xhtml",
+				{ method: 8, compressedSize: 0, data: deflateRawSync(huge) },
+			],
+		]);
+
+		expect(readEntry(entries, "ch1.xhtml")).toBeUndefined();
+	});
+});
 
 describe("extractContextFromChapters", () => {
 	it("returns neighboring paragraphs for a normalized match", () => {

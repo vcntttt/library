@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { api as convexApi } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
@@ -12,6 +12,9 @@ import {
 } from "@/lib/server/convex";
 import { extractEpubContext } from "@/lib/server/epub-context";
 import { json, jsonError, readJson } from "@/lib/server/http";
+
+// El EPUB se lee completo en memoria; los libros reales pesan pocos MB.
+const MAX_EPUB_BYTES = 50 * 1024 * 1024;
 
 export const Route = createFileRoute("/api/reading/context")({
 	server: {
@@ -68,6 +71,12 @@ export const Route = createFileRoute("/api/reading/context")({
 						!absolutePath.startsWith(`${absoluteRoot}${sep}`)
 					) {
 						return jsonError("La fuente de lectura no es válida.", 400);
+					}
+					if ((await stat(absolutePath)).size > MAX_EPUB_BYTES) {
+						return jsonError(
+							"El archivo es demasiado grande para extraer contexto.",
+							413,
+						);
 					}
 					const epub = await readFile(absolutePath);
 					return json({

@@ -188,10 +188,19 @@ function readZipEntries(buffer: Uint8Array) {
 	return entries;
 }
 
-function readEntry(entries: Map<string, ZipEntry>, name: string) {
+// Cota por entrada descomprimida: un EPUB malformado no debe inflar sin límite (zip bomb).
+export const MAX_ENTRY_BYTES = 10 * 1024 * 1024;
+
+export function readEntry(entries: Map<string, ZipEntry>, name: string) {
 	const entry = entries.get(posix.normalize(name));
 	if (!entry) return undefined;
 	if (entry.method === 0) return Buffer.from(entry.data).toString("utf8");
-	if (entry.method === 8) return inflateRawSync(entry.data).toString("utf8");
-	return undefined;
+	if (entry.method !== 8) return undefined;
+	try {
+		return inflateRawSync(entry.data, {
+			maxOutputLength: MAX_ENTRY_BYTES,
+		}).toString("utf8");
+	} catch {
+		return undefined;
+	}
 }
