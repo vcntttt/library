@@ -82,7 +82,13 @@
     "unstub",
     "userratelimitexceeded",
     "validatecaptcha",
-    "vitest"
+    "vitest",
+    "tailscale",
+    "github",
+    "mktemp",
+    "endgroup",
+    "caburgua",
+    "vrivera"
   ],
   "ignoreRegExpList": [
     "/https?:[^\\s\"'`<>]+/g",
