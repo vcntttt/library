@@ -5,23 +5,23 @@ Privado por defecto, enfocado en el pensamiento más que en el consumo.
 
 ## Que es esto?
 
-Library es una aplicacion web personal para registrar y reflexionar sobre obras culturales:
+Library es una aplicación web personal para registrar y reflexionar sobre obras culturales:
 
 - Libros
-- Peliculas
+- Películas
 - Series
 - Anime
 - Manga
 
-No es una red social: no hay feeds, recomendaciones, algoritmos ni perfiles publicos.
+No es una red social: no hay feeds, recomendaciones, algoritmos ni perfiles públicos.
 
 ## Principios base
 
 - Privado por defecto
 - Modelo unificado (una sola entidad: "Obra" con distintos tipos)
-- Reflexion sobre metricas (las notas importan mas que los numeros)
-- Uso rapido (registrar algo no debe generar friccion)
-- Texto libre como base para notas y reflexion
+- Reflexión sobre métricas (las notas importan mas que los números)
+- Uso rápido (registrar algo no debe generar fricción)
+- Texto libre como base para notas y reflexión
 
 Nota: la app ahora corre sobre Convex self-hosted con Convex Auth. El foco sigue siendo privacidad, control de acceso y backend propio.
 
@@ -32,7 +32,7 @@ Nota: la app ahora corre sobre Convex self-hosted con Convex Auth. El foco sigue
 Cada elemento es una Obra, con un tipo:
 
 - libro
-- pelicula
+- película
 - serie
 - anime
 - manga
@@ -40,24 +40,24 @@ Cada elemento es una Obra, con un tipo:
 Campos comunes:
 
 - Estado: pendiente, en_progreso, terminado, abandonado
-- Valoracion (1-5)
+- Valoración (1-5)
 - Etiquetas/temas
 - Fechas de inicio y termino
 
-### Progreso (segun tipo)
+### Progreso (según tipo)
 
-- Libros: paginas leidas / total
+- Libros: paginas leídas / total
 - Series/Anime: episodios vistos
-- Manga: capitulos leidos
-- Peliculas: fecha de visualizacion
+- Manga: capítulos leídos
+- Películas: fecha de visualización
 
 ### Notas
 
 - Notas libres por obra
 - Citas/highlights y reflexiones personales
-- Pensado para exportar/importar facilmente
+- Pensado para exportar/importar fácilmente
 
-Estado actual: el modelo ya contempla `notes`/`review`, pero la UI todavia es basica. La idea es desarrollar la capa de "pensamiento" encima del CRUD existente.
+Estado actual: el modelo ya contempla `notes`/`review`, pero la UI todavía es básica. La idea es desarrollar la capa de "pensamiento" encima del CRUD existente.
 
 ## Interfaz (concepto)
 
@@ -112,7 +112,7 @@ Configurar en `.env.local` o copiar desde `.env.example`:
 
 - `VITE_CONVEX_URL`
 - `CONVEX_SELF_HOSTED_URL`
-- `CONVEX_SELF_HOSTED_ADMIN_KEY` (solo local/CI, no commitear)
+- `CONVEX_SELF_HOSTED_ADMIN_KEY` (solo local/CI, nunca en git)
 - `CONVEX_SITE_URL`
 - `VITE_SITE_URL`
 - `TMDB_API_KEY`
@@ -158,20 +158,17 @@ bun run secrets:check
 bun run secrets:audit
 bun run secrets:export
 bun run secrets:publish
-bun run deploy:dry-run
-bun run deploy:sync-only
-bun run deploy
 ```
 
-Convex Auth requiere `JWT_PRIVATE_KEY` y `JWKS` configuradas como variables del deployment Convex. No son variables del frontend ni del contenedor web de Library. Configuralas en tu instancia/deployment Convex self-hosted, por ejemplo con `convex env set` o desde la administración de tu self-host.
+Convex Auth requiere `JWT_PRIVATE_KEY` y `JWKS` configuradas como variables del deployment Convex. No son variables del frontend ni del contenedor web de Library. Se configuran en tu instancia/deployment Convex self-hosted, por ejemplo con `convex env set` o desde la administración de tu self-host.
 
-El sync automático no usa un temporizador dentro del runtime web. Configura un
-job del host/Dokploy cada cinco minutos que ejecute `bun run reading:sync`; el
-script llama al endpoint interno con `READING_SYNC_SECRET`.
+El sync automático no usa un temporizador dentro del runtime web. En producción lo dispara cada cinco minutos el timer `library-reading-sync` del repositorio homelab, que llama a `POST /api/internal/reading/sync` con `READING_SYNC_SECRET`. `bun run reading:sync` hace la misma llamada a mano.
 
 ## Producción
 
-Para deploy en Dokploy necesitás estas variables en el entorno de build/runtime:
+Un push a `main` despliega: GitHub Actions (`.github/workflows/deploy.yml`) publica las funciones de Convex, construye la imagen y la entrega a Caburgua, donde corre como contenedor de `docker/apps/library.yml` en el repositorio homelab. La imagen no corre migraciones al arrancar.
+
+El contenedor necesita estas variables:
 
 - `VITE_CONVEX_URL`
 - `CONVEX_SELF_HOSTED_URL`
@@ -236,9 +233,7 @@ Variables viejas para eliminar del deploy:
 - `BETTER_AUTH_URL`
 - `MANGA_RELEASE_WORKER_INTERVAL_MS`
 
-`bun run deploy` despliega el deployment Convex (`deploy library --with-convex`) y después triggerea Dokploy. La imagen de la app ya no corre migraciones al arrancar.
-
-## Filosofia de datos (direccion)
+## Filosofía de datos (dirección)
 
 - La base de datos guarda estructura
 - El texto libre guarda pensamiento
@@ -251,9 +246,9 @@ Export/import estructurado sigue siendo una posibilidad futura, pero la migraci�
 ## No-objetivos
 
 - Funciones sociales
-- Recomendaciones automaticas
+- Recomendaciones automáticas
 - Publicidad
-- Trackers/analitica
+- Trackers/analítica
 
 ## Estado
 
