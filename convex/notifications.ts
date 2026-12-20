@@ -43,8 +43,6 @@ const EVENT_LEASE_MS = 2 * 60 * 1000;
 const TRACKING_BATCH_SIZE = 50;
 const LEGACY_BACKFILL_BATCH_SIZE = 50;
 const LEGACY_BACKFILL_DONE = "__done__";
-const EVENT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const PURGE_BATCH_SIZE = 500;
 const TRACKED_MANGA_TYPES = ["manga", "manhwa"] as const;
 const TRACKED_MANGA_STATUSES = [
 	"in-progress",
@@ -725,27 +723,6 @@ export const enqueueReleaseNotification = internalMutation({
 			updatedAt: now,
 		});
 		return { enqueued: true, eventId: payload.eventId };
-	},
-});
-
-// Los eventos entregados solo sirven de historial reciente; el cron diario los purga.
-export const purgeDeliveredEvents = internalMutation({
-	args: {},
-	handler: async (ctx) => {
-		const cutoff = Date.now() - EVENT_RETENTION_MS;
-		let deleted = 0;
-		for (;;) {
-			const batch = await ctx.db
-				.query("notificationEvents")
-				.withIndex("by_status_createdAt", (q) =>
-					q.eq("status", "delivered").lte("createdAt", cutoff),
-				)
-				.take(PURGE_BATCH_SIZE);
-			await Promise.all(batch.map((row) => ctx.db.delete(row._id)));
-			deleted += batch.length;
-			if (batch.length < PURGE_BATCH_SIZE) break;
-		}
-		return { deleted };
 	},
 });
 
