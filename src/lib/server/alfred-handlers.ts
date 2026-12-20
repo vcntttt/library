@@ -9,15 +9,13 @@ export type AlfredRouteDeps = {
 };
 
 // Valida el secreto de Alfred antes de tocar Convex; Convex lo vuelve a comprobar con el mismo valor.
+// Sin secreto configurado responde el mismo 401, para no revelar la configuración a quien no se autenticó.
 function checkAlfredSecret(request: Request, env: AlfredRouteDeps["env"]) {
 	const expected = env.ALFRED_NOTIFY_SECRET;
-	if (!expected) {
-		console.error("[alfred] falta ALFRED_NOTIFY_SECRET");
-		return jsonError("Servicio no disponible.", 503);
-	}
+	if (!expected) console.error("[alfred] falta ALFRED_NOTIFY_SECRET");
 
 	const received = request.headers.get("x-library-secret");
-	if (!received || !isSameSecret(received, expected)) {
+	if (!expected || !received || !isSameSecret(received, expected)) {
 		return jsonError("No autorizado.", 401);
 	}
 	return null;

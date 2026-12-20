@@ -9,32 +9,35 @@ export type ReadingSyncRouteDeps = {
 	runReadingSync: typeof runReadingSync;
 };
 
-// POST del job de lectura. Config incompleta responde 503 genérico sin revelar la variable: el detalle solo va al log.
+// POST del job de lectura. Autentica antes de mirar el resto de la config, así una petición anónima
+// no distingue si falta algo: sin secreto configurado responde el mismo 401, con el detalle en el log.
 export async function handleReadingSyncPost(
 	request: Request,
 	deps: ReadingSyncRouteDeps,
 ): Promise<Response> {
-	const ownerId = deps.env.READING_INTEGRATION_OWNER_ID?.trim();
 	const expectedSecret = deps.env.READING_SYNC_SECRET;
-	const rootPath = deps.env.READING_BOOKS_PATH;
-	const missingConfig = [
-		["READING_INTEGRATION_OWNER_ID", ownerId],
-		["READING_SYNC_SECRET", expectedSecret],
-		["READING_BOOKS_PATH", rootPath],
-	].filter(([, value]) => !value);
-	if (!ownerId || !expectedSecret || !rootPath) {
-		console.error(
-			"[reading/internal-sync] config incompleta",
-			missingConfig.map(([name]) => name),
-		);
-		return jsonError("Servicio no disponible.", 503);
-	}
-
 	const receivedSecret =
 		request.headers.get("x-reading-sync-secret") ??
 		request.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
-	if (!receivedSecret || !isSameSecret(receivedSecret, expectedSecret)) {
+	if (!expectedSecret) {
+		console.error("[reading/internal-sync] falta READING_SYNC_SECRET");
+	}
+	if (
+		!expectedSecret ||
+		!receivedSecret ||
+		!isSameSecret(receivedSecret, expectedSecret)
+	) {
 		return jsonError("No autorizado.", 401);
+	}
+
+	const ownerId = deps.env.READING_INTEGRATION_OWNER_ID?.trim();
+	const rootPath = deps.env.READING_BOOKS_PATH;
+	if (!ownerId || !rootPath) {
+		console.error("[reading/internal-sync] config incompleta", {
+			ownerId: Boolean(ownerId),
+			rootPath: Boolean(rootPath),
+		});
+		return jsonError("Servicio no disponible.", 503);
 	}
 
 	try {

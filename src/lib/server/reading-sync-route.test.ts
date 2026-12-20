@@ -44,12 +44,27 @@ afterEach(() => {
 });
 
 describe("handleReadingSyncPost", () => {
-	it.each([
-		"READING_INTEGRATION_OWNER_ID",
-		"READING_SYNC_SECRET",
-		"READING_BOOKS_PATH",
-	])(
-		"sin %s responde 503 genérico, aunque el secreto sea correcto, y no sincroniza",
+	it("sin READING_SYNC_SECRET responde el mismo 401 que un secreto incorrecto y lo registra", async () => {
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => undefined);
+		const { deps } = setup({
+			env: { ...env, READING_SYNC_SECRET: undefined },
+		});
+
+		const response = await handleReadingSyncPost(
+			syncRequest({ "x-reading-sync-secret": syncSecret }),
+			deps,
+		);
+
+		expect(response.status).toBe(401);
+		expect(await response.json()).toEqual({ error: "No autorizado." });
+		expect(consoleError).toHaveBeenCalled();
+		expect(deps.runReadingSync).not.toHaveBeenCalled();
+	});
+
+	it.each(["READING_INTEGRATION_OWNER_ID", "READING_BOOKS_PATH"])(
+		"autenticado y sin %s responde 503 genérico y no sincroniza",
 		async (missing) => {
 			const consoleError = vi
 				.spyOn(console, "error")

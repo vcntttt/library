@@ -69,7 +69,7 @@ describe.each(handlers)(
 			expect(mutation).not.toHaveBeenCalled();
 		});
 
-		it("sin ALFRED_NOTIFY_SECRET responde 503 genérico y no llama a Convex", async () => {
+		it("sin ALFRED_NOTIFY_SECRET responde el mismo 401 y no llama a Convex", async () => {
 			const { mutation, deps } = setup({ env: {} });
 
 			const response = await handler(
@@ -77,10 +77,8 @@ describe.each(handlers)(
 				deps,
 			);
 
-			expect(response.status).toBe(503);
-			expect(await response.json()).toEqual({
-				error: "Servicio no disponible.",
-			});
+			expect(response.status).toBe(401);
+			expect(await response.json()).toEqual({ error: "No autorizado." });
 			expect(mutation).not.toHaveBeenCalled();
 		});
 	},
