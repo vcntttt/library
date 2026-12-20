@@ -18,6 +18,7 @@ import type {
 	MetadataDetails,
 	MetadataSearchResult,
 } from "@/lib/metadata/types";
+import { getStatusLabel } from "@/lib/status";
 import type {
 	CreateObraInput,
 	ObraFormat,
@@ -26,22 +27,14 @@ import type {
 } from "@/lib/types";
 import { formatDateShort, parseDateInput } from "@/lib/utils";
 
-const obraStatusLabels: Record<ObraStatus, string> = {
-	backlog: "Pendiente",
-	"in-progress": "En progreso",
-	paused: "Pausada",
-	hiatus: "Hiatus",
-	finished: "Terminada",
-	dropped: "Abandonada",
-};
-
-const obraStatuses: { value: ObraStatus; label: string }[] = [
-	{ value: "backlog", label: "Pendiente" },
-	{ value: "in-progress", label: "En progreso" },
-	{ value: "paused", label: "Pausada" },
-	{ value: "hiatus", label: "Hiatus" },
-	{ value: "finished", label: "Terminada" },
-	{ value: "dropped", label: "Abandonada" },
+// Orden de las opciones del selector de estado; la etiqueta depende del tipo (género).
+const obraStatuses: ObraStatus[] = [
+	"backlog",
+	"in-progress",
+	"paused",
+	"hiatus",
+	"finished",
+	"dropped",
 ];
 
 const bookFormats: { value: ObraFormat; label: string }[] = [
@@ -549,7 +542,13 @@ function ObraDataFields({
 }
 
 // Datos personales: estado, fechas, recomendación, progreso, etiquetas y enlace de lectura.
-function ObraPersonalFields({ form }: { form: ObraFormApi }) {
+function ObraPersonalFields({
+	form,
+	type,
+}: {
+	form: ObraFormApi;
+	type: ObraType;
+}) {
 	const statusId = useId();
 	const startedAtId = useId();
 	const finishedAtId = useId();
@@ -574,13 +573,13 @@ function ObraPersonalFields({ form }: { form: ObraFormApi }) {
 						>
 							<SelectTrigger id={statusId}>
 								<span className="truncate">
-									{obraStatusLabels[field.state.value]}
+									{getStatusLabel(field.state.value, type)}
 								</span>
 							</SelectTrigger>
 							<SelectContent>
 								{obraStatuses.map((s) => (
-									<SelectItem key={s.value} value={s.value}>
-										{s.label}
+									<SelectItem key={s} value={s}>
+										{getStatusLabel(s, type)}
 									</SelectItem>
 								))}
 							</SelectContent>
@@ -797,7 +796,7 @@ export function ObraForm(props: ObraFormProps) {
 					selectedMetadata={selectedMetadata}
 					metadataDetails={metadataDetails}
 				/>
-				<ObraPersonalFields form={form} />
+				<ObraPersonalFields form={form} type={type} />
 
 				{submitError && (
 					<p className="text-sm text-destructive" role="alert">

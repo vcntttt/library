@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { getObraMetaLine } from "@/lib/metadata/format";
 import type { Obra } from "@/lib/types";
+import { normalizeReadingUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
 import { ChevronRight } from "./icons";
 import { ObraStatusPicker } from "./obra-status-picker";
@@ -16,14 +17,6 @@ interface ObraCardProps {
 	secondaryText?: string;
 	className?: string;
 }
-
-const normalizeReadingUrl = (value?: string) => {
-	if (!value) return undefined;
-	const trimmed = value.trim();
-	if (!trimmed) return undefined;
-	if (/^https?:\/\//i.test(trimmed)) return trimmed;
-	return `https://${trimmed}`;
-};
 
 interface CardViewProps extends ObraCardProps {
 	showProgress: boolean;

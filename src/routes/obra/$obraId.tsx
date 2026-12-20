@@ -38,14 +38,8 @@ import { getCoverProgress } from "@/lib/obra-detail-progress";
 import { obraFromDoc } from "@/lib/obras";
 import { formatProgressValue, getProgressUnitLabel } from "@/lib/progress";
 import type { Obra, ObraId } from "@/lib/types";
+import { normalizeReadingUrl } from "@/lib/url";
 import { formatDateShort } from "@/lib/utils";
-
-const normalizeReadingUrl = (value: string) => {
-	const trimmed = value.trim();
-	if (!trimmed) return "";
-	if (/^https?:\/\//i.test(trimmed)) return trimmed;
-	return `https://${trimmed}`;
-};
 
 export const Route = createFileRoute("/obra/$obraId")({
 	ssr: false,

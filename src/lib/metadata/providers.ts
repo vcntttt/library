@@ -1,4 +1,5 @@
 import type { ObraType } from "@/lib/types";
+import { normalizeReadingUrl } from "@/lib/url";
 import type {
 	MangaChapterSource,
 	MetadataDetails,
@@ -1627,13 +1628,6 @@ function getLatestCubariChapter(manifest: CubariManifest) {
 		.filter((value): value is number => value !== undefined);
 	if (!chapterNumbers.length) return undefined;
 	return Math.max(...chapterNumbers);
-}
-
-function normalizeReadingUrl(value: string) {
-	const trimmed = value.trim();
-	if (!trimmed) return undefined;
-	if (/^https?:\/\//i.test(trimmed)) return trimmed;
-	return `https://${trimmed}`;
 }
 
 function manhwaWebItemToSearchResult(

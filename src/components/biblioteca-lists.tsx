@@ -16,6 +16,7 @@ import {
 	isObraUpToDate,
 } from "@/lib/metadata/format";
 import type { Obra, ObraId } from "@/lib/types";
+import { normalizeReadingUrl } from "@/lib/url";
 import type { LibrarySort, SortKey } from "./biblioteca-filtering";
 import type { VisibleColumns } from "./biblioteca-preferences";
 import { ObraCard } from "./obra-card";
@@ -24,11 +25,6 @@ import { TypeBadge } from "./type-badge";
 
 const MOBILE_LIST_SKELETON_KEYS = ["m1", "m2", "m3", "m4"];
 const DESKTOP_LIST_SKELETON_KEYS = ["d1", "d2", "d3", "d4", "d5", "d6"];
-function normalizeReadingUrl(value?: string) {
-	const trimmed = value?.trim();
-	if (!trimmed) return undefined;
-	return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
 interface LibraryListProps {
 	filteredObras: Obra[];
 	isLoading: boolean;

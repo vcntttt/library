@@ -40,13 +40,6 @@ export type UpdateValues = (
 
 export const bookFormats: ObraFormat[] = ["physical", "ebook", "audiobook"];
 
-export const normalizeReadingUrl = (value: string) => {
-	const trimmed = value.trim();
-	if (!trimmed) return "";
-	if (/^https?:\/\//i.test(trimmed)) return trimmed;
-	return `https://${trimmed}`;
-};
-
 export function getEditValues(obra: Obra): EditValues {
 	return {
 		customTitle: obra.title,

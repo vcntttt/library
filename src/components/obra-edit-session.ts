@@ -6,6 +6,7 @@ import type { MetadataDetails } from "@/lib/metadata/types";
 import { clampProgressCurrent } from "@/lib/progress";
 import { mergeSeasons, totalEpisodesForSeasons } from "@/lib/season-progress";
 import type { Obra, ObraSeason, ObraStatus } from "@/lib/types";
+import { normalizeReadingUrl } from "@/lib/url";
 import type { ObraAutoSave } from "./obra-edit-autosave";
 import {
 	buildProgressPatch,
@@ -14,7 +15,6 @@ import {
 	type EditValues,
 	getEditableQuotes,
 	getEditValues,
-	normalizeReadingUrl,
 	pickDebouncedFields,
 } from "./obra-edit-patches";
 export function useObraEditSession(obra: Obra, autoSave: ObraAutoSave) {
