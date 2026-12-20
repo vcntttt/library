@@ -43,6 +43,43 @@ function shouldOfferReview(obra: Obra) {
 	return !obra.review && obra.reviewStatus !== "skipped";
 }
 
+// Qué controles de progreso ofrece el picker: las obras con lectura vinculada los reciben del sync.
+function getPickerProgress(obra: Obra) {
+	const progressTotal = obra.progress?.total ?? 0;
+	const releasedCount =
+		obra.type === "manga" || obra.type === "manhwa"
+			? obra.metadata?.latestChapter
+			: obra.metadata?.episodesAired;
+	return {
+		progressTotal,
+		progressCurrent: obra.progress?.current ?? 0,
+		showProgress:
+			obra.type !== "movie" &&
+			!obra.readingDocumentId &&
+			obra.status !== "backlog" &&
+			obra.status !== "finished" &&
+			progressTotal > 0,
+		releasedCount,
+		canMarkUpToDate: isPositiveCount(releasedCount),
+	};
+}
+
+// Ejecuta mutaciones del picker dejando su error visible; attempt devuelve false si no se guardó.
+function useActionError() {
+	const [actionError, setActionError] = useState<string | null>(null);
+	const attempt = async (action: () => Promise<unknown>, fallback: string) => {
+		setActionError(null);
+		try {
+			await action();
+			return true;
+		} catch (error) {
+			setActionError(error instanceof Error ? error.message : fallback);
+			return false;
+		}
+	};
+	return { actionError, attempt, clearActionError: () => setActionError(null) };
+}
+
 interface ObraStatusPickerProps {
 	obra: Obra;
 	children: React.ReactNode;
@@ -60,43 +97,23 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		current: number;
 		total: number;
 	} | null>(null);
-	const [actionError, setActionError] = useState<string | null>(null);
+	const { actionError, attempt, clearActionError } = useActionError();
 
 	const obraId = obra.id as Id<"obras">;
-	const hasProgress = obra.type !== "movie";
-	const progressTotal = obra.progress?.total ?? 0;
-	const progressCurrent = obra.progress?.current ?? 0;
+	const {
+		progressTotal,
+		progressCurrent,
+		showProgress,
+		releasedCount,
+		canMarkUpToDate,
+	} = getPickerProgress(obra);
 	const displayedProgressCurrent = progressDraft?.current ?? progressCurrent;
 	const displayedProgressTotal = progressDraft?.total ?? progressTotal;
-	const showProgress =
-		hasProgress &&
-		!obra.readingDocumentId &&
-		obra.status !== "backlog" &&
-		obra.status !== "finished" &&
-		progressTotal > 0;
-
-	const releasedCount =
-		obra.type === "manga" || obra.type === "manhwa"
-			? obra.metadata?.latestChapter
-			: obra.metadata?.episodesAired;
-	const canMarkUpToDate = isPositiveCount(releasedCount);
 
 	const closePicker = () => {
 		setProgressDraft(null);
-		setActionError(null);
+		clearActionError();
 		setTimeout(() => setIsPickerOpen(false), 10);
-	};
-
-	// Ejecuta una mutación del picker y deja su error visible; devuelve false si no se guardó.
-	const attempt = async (action: () => Promise<unknown>, fallback: string) => {
-		setActionError(null);
-		try {
-			await action();
-			return true;
-		} catch (error) {
-			setActionError(error instanceof Error ? error.message : fallback);
-			return false;
-		}
 	};
 
 	const handleStatusChange = async (nextStatus: ObraStatus) => {

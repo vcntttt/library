@@ -87,19 +87,19 @@ function clearedValue<T>(
 }
 
 // Campos que guarda cada clave de debounce de un campo editable; las demás claves (progreso, citas) agrupan su parche.
-const FIELDS_BY_DEBOUNCE_KEY: Record<string, string[]> = {
-	customTitle: ["customTitle"],
-	customCreator: ["customCreator"],
-	customYear: ["customYear"],
-	customCoverUrl: ["customCoverUrl"],
-	format: ["format"],
-	readingUrl: ["readingUrl"],
-	sourceUrl: ["sourceUrl"],
-	recommendedBy: ["recommendedBy"],
-	startedAt: ["startedAt"],
-	finishedAt: ["finishedAt"],
-	movieDate: ["startedAt", "finishedAt"],
-	review: ["review"],
+const FIELDS_BY_DEBOUNCE_KEY: Record<string, ReadonlySet<string>> = {
+	customTitle: new Set(["customTitle"]),
+	customCreator: new Set(["customCreator"]),
+	customYear: new Set(["customYear"]),
+	customCoverUrl: new Set(["customCoverUrl"]),
+	format: new Set(["format"]),
+	readingUrl: new Set(["readingUrl"]),
+	sourceUrl: new Set(["sourceUrl"]),
+	recommendedBy: new Set(["recommendedBy"]),
+	startedAt: new Set(["startedAt"]),
+	finishedAt: new Set(["finishedAt"]),
+	movieDate: new Set(["startedAt", "finishedAt"]),
+	review: new Set(["review"]),
 };
 
 // Recorta el parche de un grupo a los campos que nombra la clave: si se enviara el grupo entero,
@@ -111,7 +111,7 @@ export function pickDebouncedFields(
 	const fields = FIELDS_BY_DEBOUNCE_KEY[debounceKey];
 	if (!patch || !fields) return patch;
 	return Object.fromEntries(
-		Object.entries(patch).filter(([field]) => fields.includes(field)),
+		Object.entries(patch).filter(([field]) => fields.has(field)),
 	);
 }
 
