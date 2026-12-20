@@ -144,7 +144,6 @@ expresarte y siendo\
 			}`,
 		});
 
-		expect(result.document.completionStatus).toBe("complete");
 		expect(result.progress[0]).toMatchObject({
 			percent: 1,
 			completionStatus: "complete",

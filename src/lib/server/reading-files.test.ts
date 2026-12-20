@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { readingDocumentInputValidator } from "@convex/lib/validators";
 import { afterEach, describe, expect, it } from "vitest";
 import { scanReadingBooks, scanReadingBooksDetailed } from "./reading-files";
 
@@ -104,6 +105,30 @@ describe("scanReadingBooks", () => {
 				}),
 			],
 		});
+	});
+
+	it("produce un documento terminado que acepta el validador de Convex", async () => {
+		const root = await mkdtemp(join(tmpdir(), "library-reading-finished-"));
+		temporaryRoots.push(root);
+		await mkdir(join(root, "Terminado.sdr"));
+		await writeFile(join(root, "Terminado.epub"), "book");
+		await writeFile(
+			join(root, "Terminado.sdr", "metadata.epub.lua"),
+			`return {
+\t["percent_finished"] = 1,
+\t["summary"] = { ["status"] = "complete" },
+\t["annotations"] = {},
+}
+`,
+		);
+
+		const [book] = await scanReadingBooks(root);
+
+		const accepted = Object.keys(readingDocumentInputValidator.fields);
+		expect(Object.keys(book).filter((key) => !accepted.includes(key))).toEqual(
+			[],
+		);
+		expect(book.progress[0]).toMatchObject({ completionStatus: "complete" });
 	});
 
 	it("continúa con otros archivos cuando un sidecar está corrupto", async () => {

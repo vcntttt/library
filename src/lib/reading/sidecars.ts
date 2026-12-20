@@ -15,7 +15,6 @@ export interface ReadingDocumentSnapshot {
 	title: string;
 	format: ReadingFormat;
 	author?: string;
-	completionStatus?: "complete" | "in-progress";
 }
 
 export interface ReadingProgressSnapshot {
@@ -67,7 +66,6 @@ export function parseReadingSidecars(
 			title: koreader.document.title ?? input.title.trim(),
 			format: input.format,
 			author: koreader.document.author,
-			completionStatus: koreader.document.completionStatus,
 		},
 		progress: [...parseProgress(input.progress), ...koreader.progress],
 		annotations: [
@@ -86,7 +84,6 @@ function parseKoreaderMetadata(
 	document: {
 		title?: string;
 		author?: string;
-		completionStatus?: "complete" | "in-progress";
 	};
 } {
 	if (typeof input !== "string" || !input.trim()) {
@@ -127,14 +124,10 @@ function parseKoreaderMetadata(
 	}
 
 	const annotations = asRecord(root.annotations);
-	const document: {
-		title?: string;
-		author?: string;
-		completionStatus?: "complete" | "in-progress";
-	} = {
+	// La finalización viaja en el snapshot de progreso, que es lo que proyecta Convex.
+	const document: { title?: string; author?: string } = {
 		title: asString(root.title),
 		author: asString(root.author) ?? asString(root.authors),
-		completionStatus,
 	};
 	if (!annotations) return { progress, annotations: [], document };
 
