@@ -191,7 +191,7 @@ function getSidecarPath(bookPath: string) {
 }
 
 // Evita que un enlace simbólico dentro de la biblioteca lea archivos fuera de ella.
-async function assertInsideRoot(root: string, path: string) {
+export async function assertInsideRoot(root: string, path: string) {
 	const [realRoot, realPath] = await Promise.all([
 		realpath(root),
 		realpath(path),
