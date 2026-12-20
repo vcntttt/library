@@ -1,0 +1,106 @@
+import { TechnicalInfoSection } from "@/components/obra/technical-info-section";
+import type { DetailItem } from "@/lib/obra-detail-items";
+import { getCoverProgress } from "@/lib/obra-detail-progress";
+import { formatProgressValue } from "@/lib/progress";
+import type { Obra } from "@/lib/types";
+
+export function ObraCoverPanel({
+	obra,
+	progressUnitLabel,
+	technicalItems,
+}: {
+	obra: Obra;
+	progressUnitLabel: string;
+	technicalItems?: DetailItem[];
+}) {
+	const {
+		showProgress,
+		progressTotal,
+		progressCurrent,
+		progressPercent,
+		seasonProgressLabel,
+	} = getCoverProgress(obra);
+	const hasIntegratedProgress =
+		obra.readingDocumentId && obra.readingProgressPercent !== undefined;
+
+	return (
+		<aside className="space-y-5">
+			<div className="aspect-[2/3] w-full overflow-hidden border border-border bg-card">
+				{obra.coverUrl ? (
+					<img
+						src={obra.coverUrl}
+						alt={`Portada de ${obra.title}`}
+						className="h-full w-full object-cover"
+						loading="lazy"
+					/>
+				) : (
+					<div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+						Sin portada
+					</div>
+				)}
+			</div>
+			{showProgress && (
+				<div className="space-y-2">
+					<div className="flex justify-between text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
+						<span>Progreso</span>
+						<span>
+							{formatProgressValue(progressCurrent, obra)} /{" "}
+							{progressTotal ? formatProgressValue(progressTotal, obra) : "—"}
+						</span>
+					</div>
+					{seasonProgressLabel && (
+						<p className="text-sm font-medium text-foreground">
+							{seasonProgressLabel}
+						</p>
+					)}
+					<div className="h-1 w-full bg-border">
+						<div
+							className="h-full bg-primary"
+							style={{ width: `${progressPercent}%` }}
+						/>
+					</div>
+					{progressUnitLabel && (
+						<p className="text-xs text-muted-foreground">
+							Avance en {progressUnitLabel}.
+						</p>
+					)}
+				</div>
+			)}
+			{hasIntegratedProgress && (
+				<div className="space-y-2 border border-primary/30 bg-primary/5 p-4">
+					<div className="flex items-baseline justify-between gap-3">
+						<p className="text-[0.65rem] uppercase tracking-[0.2em] text-primary">
+							Progreso KOReader
+						</p>
+						<strong className="font-serif text-2xl">
+							{formatReadingPercent(obra.readingProgressPercent)}
+						</strong>
+					</div>
+					<p className="text-xs text-muted-foreground">
+						Máximo alcanzado. Posición actual:{" "}
+						{formatReadingPercent(obra.readingCurrentPercent)}.
+					</p>
+					{obra.readingRereadSuggestedAt && (
+						<p className="border-l-2 border-amber-500 pl-3 text-xs text-amber-700 dark:text-amber-300">
+							KOReader registra una caída importante del progreso. Revisa si
+							quieres confirmar una relectura.
+						</p>
+					)}
+				</div>
+			)}
+			{technicalItems && (
+				<TechnicalInfoSection
+					items={technicalItems}
+					updatedAt={obra.updatedAt}
+					layout="compact"
+				/>
+			)}
+		</aside>
+	);
+}
+
+function formatReadingPercent(value: number | undefined) {
+	if (value === undefined) return "—";
+	const percent = value <= 1 ? value * 100 : value;
+	return `${Math.round(percent)}%`;
+}
