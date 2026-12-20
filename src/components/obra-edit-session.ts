@@ -15,6 +15,7 @@ import {
 	getEditableQuotes,
 	getEditValues,
 	normalizeReadingUrl,
+	pickDebouncedFields,
 } from "./obra-edit-patches";
 export function useObraEditSession(obra: Obra, autoSave: ObraAutoSave) {
 	const authToken = useAuthToken();
@@ -36,7 +37,10 @@ export function useObraEditSession(obra: Obra, autoSave: ObraAutoSave) {
 		delayMs?: number,
 	) => {
 		setValues(nextValues);
-		savePatch(patch, { debounceKey, delayMs });
+		savePatch(pickDebouncedFields(patch, debounceKey), {
+			debounceKey,
+			delayMs,
+		});
 	};
 
 	const handleStatusChange = async (status: ObraStatus) => {

@@ -93,6 +93,35 @@ function clearedValue<T>(
 	return current != null && current !== "" ? null : undefined;
 }
 
+// Campos que guarda cada clave de debounce de un campo editable; las demás claves (progreso, citas) agrupan su parche.
+const FIELDS_BY_DEBOUNCE_KEY: Record<string, string[]> = {
+	customTitle: ["customTitle"],
+	customCreator: ["customCreator"],
+	customYear: ["customYear"],
+	customCoverUrl: ["customCoverUrl"],
+	format: ["format"],
+	readingUrl: ["readingUrl"],
+	sourceUrl: ["sourceUrl"],
+	recommendedBy: ["recommendedBy"],
+	startedAt: ["startedAt"],
+	finishedAt: ["finishedAt"],
+	movieDate: ["startedAt", "finishedAt"],
+	review: ["review"],
+};
+
+// Recorta el parche de un grupo a los campos que nombra la clave: si se enviara el grupo entero,
+// un guardado tardío pisaría con su snapshot viejo a un campo hermano guardado entre medio.
+export function pickDebouncedFields(
+	patch: SavePatch | null,
+	debounceKey: string,
+): SavePatch | null {
+	const fields = FIELDS_BY_DEBOUNCE_KEY[debounceKey];
+	if (!patch || !fields) return patch;
+	return Object.fromEntries(
+		Object.entries(patch).filter(([field]) => fields.includes(field)),
+	);
+}
+
 export function buildCustomPatch(values: EditValues, obra: Obra) {
 	const year = Number(values.customYear);
 	return {
