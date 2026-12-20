@@ -279,7 +279,7 @@ export const pull = mutation({
 					return null;
 				}
 				const attempts = row.attempts + 1;
-				// Una fila legacy malformada no debe bloquear la cola: se descarta con su error.
+				// Una fila legacy mal formada no debe bloquear la cola: se descarta con su error.
 				let payload: ReturnType<typeof toPayload>;
 				try {
 					payload = toPayload(row);
