@@ -11,12 +11,14 @@ import {
 	assertCreateObraInput,
 	assertUpdateObraPatch,
 	completeProgressForStatus,
+	datesForStatusChange,
 	effectiveString,
 	effectiveYear,
 	normalizeCustomString,
 	normalizeOptionalString,
 	normalizeTags,
 	nullableNumber,
+	resolveWatchedAt,
 	sameProgress,
 	sameProgressSeasons,
 	sanitizeExternal,
@@ -124,10 +126,8 @@ export const create = mutation({
 			startedAt = now;
 		}
 
-		if (input.status === "finished") {
-			startedAt ??= now;
-			finishedAt ??= now;
-		}
+		// El inicio de una obra que se agrega ya terminada queda vacío si no se conoce.
+		if (input.status === "finished") finishedAt ??= now;
 
 		if (input.type === "movie") {
 			const watchedAt = finishedAt ?? startedAt;
@@ -378,22 +378,10 @@ export const update = mutation({
 		if (nextType !== "book") {
 			nextPatch.format = undefined;
 		}
-		if (
-			nextStatus === "in-progress" &&
-			existing.startedAt == null &&
-			!hasOwn(patch, "startedAt")
-		) {
-			nextPatch.startedAt = now;
-		}
-
-		if (nextStatus === "finished") {
-			if (existing.startedAt == null && !hasOwn(patch, "startedAt")) {
-				nextPatch.startedAt = now;
-			}
-			if (existing.finishedAt == null && !hasOwn(patch, "finishedAt")) {
-				nextPatch.finishedAt = now;
-			}
-		}
+		Object.assign(
+			nextPatch,
+			datesForStatusChange({ existing, nextStatus, patch, now }),
+		);
 
 		if (newlyFinished && !hasOwn(patch, "review") && !existing.review) {
 			nextPatch.reviewStatus = "pending";
@@ -419,11 +407,7 @@ export const update = mutation({
 		}
 
 		if (nextType === "movie") {
-			const watchedAt =
-				nextPatch.finishedAt ??
-				nextPatch.startedAt ??
-				existing.finishedAt ??
-				existing.startedAt;
+			const watchedAt = resolveWatchedAt({ existing, nextPatch, patch });
 			nextPatch.startedAt = watchedAt;
 			nextPatch.finishedAt = watchedAt;
 		}

@@ -75,6 +75,55 @@ export function nullableNumber(value: number | null | undefined) {
 	return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
+interface TrackingDates {
+	startedAt?: number | null;
+	finishedAt?: number | null;
+}
+
+// Fechas que se completan solas al cambiar de estado. Sin cambio de estado no se completa nada:
+// una fecha vacía es una que la persona no recuerda y debe seguir vacía al editar otro campo.
+export function datesForStatusChange({
+	existing,
+	nextStatus,
+	patch,
+	now,
+}: {
+	existing: TrackingDates & { status: ObraStatus };
+	nextStatus: ObraStatus;
+	patch: TrackingDates;
+	now: number;
+}) {
+	const dates: { startedAt?: number; finishedAt?: number } = {};
+	if (nextStatus === existing.status) return dates;
+	const isMissing = (key: keyof TrackingDates) =>
+		existing[key] == null && !(key in patch);
+	const isFinished = nextStatus === "finished";
+	if ((isFinished || nextStatus === "in-progress") && isMissing("startedAt")) {
+		dates.startedAt = now;
+	}
+	if (isFinished && isMissing("finishedAt")) dates.finishedAt = now;
+	return dates;
+}
+
+// Una película tiene una sola fecha. Si el parche la trae, manda aunque venga vacía.
+export function resolveWatchedAt({
+	existing,
+	nextPatch,
+	patch,
+}: {
+	existing: TrackingDates;
+	nextPatch: TrackingDates;
+	patch: TrackingDates;
+}) {
+	const watchedAt = nextPatch.finishedAt ?? nextPatch.startedAt;
+	const isExplicit = "startedAt" in patch || "finishedAt" in patch;
+	return (
+		(isExplicit
+			? watchedAt
+			: (watchedAt ?? existing.finishedAt ?? existing.startedAt)) ?? undefined
+	);
+}
+
 export function normalizeTags(tags: string[] | null | undefined) {
 	if (!tags) return [];
 	return Array.from(

@@ -3,10 +3,12 @@ import {
 	assertCreateObraInput,
 	assertUpdateObraPatch,
 	completeProgressForStatus,
+	datesForStatusChange,
 	effectiveString,
 	effectiveYear,
 	normalizeCustomString,
 	normalizeTags,
+	resolveWatchedAt,
 	sanitizeMetadata,
 	sanitizeProgress,
 	sameProgress,
@@ -16,6 +18,44 @@ import {
 	syncMangaProgressTotal,
 	syncProgressTotal,
 } from "./obras";
+
+describe("fechas de seguimiento", () => {
+	const now = 1_800_000_000_000;
+
+	it("completa las fechas al terminar una obra que no las tenía", () => {
+		expect(
+			datesForStatusChange({
+				existing: { status: "backlog" },
+				nextStatus: "finished",
+				patch: {},
+				now,
+			}),
+		).toEqual({ startedAt: now, finishedAt: now });
+	});
+
+	it("deja vacía una fecha que no se recuerda al editar otro campo", () => {
+		expect(
+			datesForStatusChange({
+				existing: { status: "finished", finishedAt: now },
+				nextStatus: "finished",
+				patch: {},
+				now,
+			}),
+		).toEqual({});
+	});
+
+	it("permite quitar la fecha de una película y la conserva en otros cambios", () => {
+		const existing = { startedAt: now, finishedAt: now };
+		expect(
+			resolveWatchedAt({
+				existing,
+				nextPatch: {},
+				patch: { startedAt: null, finishedAt: null },
+			}),
+		).toBeUndefined();
+		expect(resolveWatchedAt({ existing, nextPatch: {}, patch: {} })).toBe(now);
+	});
+});
 
 describe("obra domain helpers", () => {
 	it("rejects empty titles", () => {
