@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { scheduleReview } from "./lib/fsrs";
-import { requireIntegrationOwner } from "./lib/integration-owner";
+import { requireIntegrationOwner } from "./lib/integrationOwner";
 import { ideaInputValidator, ideaRatingValidator } from "./lib/validators";
 
 export const list = query({

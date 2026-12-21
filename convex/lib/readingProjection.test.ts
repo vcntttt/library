@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Id } from "../_generated/dataModel";
-import { decideObraProgressPatch, type ProjectionInput } from "./reading-projection";
+import { decideObraProgressPatch, type ProjectionInput } from "./readingProjection";
 
 const NOW = 1_000_000_000;
 const DOCUMENT_ID = "doc-1" as Id<"readingDocuments">;

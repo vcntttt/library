@@ -45,6 +45,16 @@ if (existsSync(convexRoot)) {
   }
 }
 
+// Convex rechaza el push completo si la ruta de un módulo tiene guiones u otros símbolos;
+// ignora los archivos con más de un punto (tests, .d.ts).
+if (existsSync(convexRoot)) {
+  for (const path of readdirSync(convexRoot, { recursive: true })) {
+    if (/^[^.]+\.(ts|js)$/.test(path) && !/^[\w/]+\.(ts|js)$/.test(path)) {
+      errors.push(`convex/${path}: Convex solo admite letras, números y guiones bajos en las rutas de módulos`);
+    }
+  }
+}
+
 // 4. Temporary plans under docs/plans/ must not remain merged in repo
 const plansDir = join(repoRoot, "docs", "plans");
 if (existsSync(plansDir) && readdirSync(plansDir).some((f) => f.endsWith(".md"))) {

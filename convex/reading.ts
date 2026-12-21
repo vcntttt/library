@@ -10,12 +10,12 @@ import {
 import {
 	isIntegrationOwner as checkIntegrationOwner,
 	requireIntegrationOwner,
-} from "./lib/integration-owner";
+} from "./lib/integrationOwner";
 import {
 	readingAnnotationStatusValidator,
 	readingDocumentInputValidator,
 } from "./lib/validators";
-import { decideObraProgressPatch } from "./lib/reading-projection";
+import { decideObraProgressPatch } from "./lib/readingProjection";
 import {
 	buildAnnotationIdentity,
 	compareProgressSource,
