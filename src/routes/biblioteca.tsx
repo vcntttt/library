@@ -3,7 +3,7 @@ import { useConvexAuth } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
-import { AddObraDialog } from "@/components/add-obra-dialog";
+import { AddObraButton } from "@/components/add-obra-button";
 import { BibliotecaTable } from "@/components/biblioteca-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obraFromDoc } from "@/lib/obras";
@@ -31,7 +31,7 @@ function BibliotecaPage() {
 					</p>
 					<Link
 						to="/login"
-						className="text-sm underline underline-offset-4 text-[#B85C38]"
+						className="text-sm underline underline-offset-4 text-primary"
 					>
 						Ir a login
 					</Link>
@@ -60,7 +60,7 @@ function BibliotecaAuthed() {
 			<BibliotecaHeader />
 			<BibliotecaTable obras={obras} isLoading={isLoading} />
 			<div className="fixed bottom-5 right-4 z-40 sm:hidden">
-				<AddObraDialog triggerMode="fab" />
+				<AddObraButton variant="fab" />
 			</div>
 		</BibliotecaLayout>
 	);
@@ -95,7 +95,7 @@ function BibliotecaHeader({ isLoading = false }: { isLoading?: boolean }) {
 				<Skeleton className="h-10 w-36 rounded-none" />
 			) : (
 				<div className="hidden sm:block">
-					<AddObraDialog />
+					<AddObraButton />
 				</div>
 			)}
 		</div>

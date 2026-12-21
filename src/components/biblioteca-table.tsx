@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import type { Obra, ObraId } from "@/lib/types";
+import type { Obra } from "@/lib/types";
 import {
 	countBy,
 	filterAndSortObras,
@@ -15,7 +15,6 @@ import {
 	useVisibleColumns,
 } from "./biblioteca-preferences";
 import { LibraryToolbar } from "./biblioteca-toolbar";
-import { ObraEditSheet } from "./obra-edit-sheet";
 export function BibliotecaTable({
 	obras,
 	isLoading = false,
@@ -27,8 +26,6 @@ export function BibliotecaTable({
 	const { filters, setFilters, sort, setSort } =
 		useLibraryPreferences("biblioteca");
 	const [visibleColumns, setVisibleColumns] = useVisibleColumns();
-	const [editingObraId, setEditingObraId] = useState<ObraId | null>(null);
-	const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
 	const filteredObras = useMemo(
 		() => filterAndSortObras(obras, { ...filters, search, sort }),
 		[obras, filters, search, sort],
@@ -65,21 +62,12 @@ export function BibliotecaTable({
 				visibleColumns={visibleColumns}
 				sort={sort}
 				onSort={(key) => setSort(toggleSort(sort, key))}
-				onEdit={(id) => {
-					setEditingObraId(id);
-					setIsEditSheetOpen(true);
-				}}
 			/>
 			<p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
 				{isLoading
 					? "Cargando obras..."
 					: `Mostrando ${filteredObras.length} de ${obras.length} obras`}
 			</p>
-			<ObraEditSheet
-				obraId={editingObraId}
-				open={isEditSheetOpen}
-				onOpenChange={setIsEditSheetOpen}
-			/>
 		</div>
 	);
 }

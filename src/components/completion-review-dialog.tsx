@@ -90,7 +90,9 @@ function CompletionReviewForm({
 			<DialogHeader>
 				<DialogTitle>{title}</DialogTitle>
 				<DialogDescription>
-					Terminaste esta obra. ¿Quieres dejar una reseña ahora?
+					{initialReview
+						? "Los cambios reemplazan tu reseña anterior."
+						: "Terminaste esta obra. ¿Quieres dejar una reseña ahora?"}
 				</DialogDescription>
 			</DialogHeader>
 			<Textarea
@@ -108,17 +110,19 @@ function CompletionReviewForm({
 					onClick={() => void handleDecision(onLater)}
 					className="rounded-none"
 				>
-					Más tarde
+					{onLater ? "Más tarde" : "Cancelar"}
 				</Button>
-				<Button
-					type="button"
-					variant="outline"
-					disabled={isSaving}
-					onClick={() => void handleDecision(onSkip)}
-					className="rounded-none"
-				>
-					No escribir reseña
-				</Button>
+				{onSkip && (
+					<Button
+						type="button"
+						variant="outline"
+						disabled={isSaving}
+						onClick={() => void handleDecision(onSkip)}
+						className="rounded-none"
+					>
+						No escribir reseña
+					</Button>
+				)}
 				<Button
 					type="button"
 					disabled={isSaving}

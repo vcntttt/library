@@ -2,7 +2,7 @@ import { api as convexApi } from "@convex/_generated/api";
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { AddObraDialog } from "@/components/add-obra-dialog";
+import { AddObraButton } from "@/components/add-obra-button";
 import { DashboardSection } from "@/components/dashboard-section";
 import { PendingReviewSection } from "@/components/pending-review-section";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,7 +33,7 @@ function DashboardPage() {
 					</p>
 					<Link
 						to="/login"
-						className="text-sm underline underline-offset-4 text-[#B85C38]"
+						className="text-sm underline underline-offset-4 text-primary"
 					>
 						Ir a login
 					</Link>
@@ -61,9 +61,12 @@ function DashboardPageSkeleton() {
 					</div>
 				</div>
 
-				<div className="grid grid-cols-3 gap-8">
+				<div className="grid grid-cols-3 gap-3 sm:gap-8">
 					{["s1", "s2", "s3"].map((key) => (
-						<div key={key} className="border-l border-border pl-6 space-y-1">
+						<div
+							key={key}
+							className="border-l border-border pl-3 sm:pl-6 space-y-1"
+						>
 							<Skeleton className="h-3 w-24 rounded-none" />
 							<Skeleton className="h-8 w-10 rounded-none" />
 						</div>
@@ -117,7 +120,7 @@ function DashboardAuthed() {
 			<div className="mx-auto max-w-6xl px-6 py-10 space-y-14 animate-in fade-in slide-in-from-bottom-4 duration-700">
 				{/* Hero stats */}
 				<section className="space-y-6">
-					<div className="flex items-end justify-between border-b border-border pb-4">
+					<div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
 						<div className="space-y-2">
 							<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
 								Biblioteca privada
@@ -127,25 +130,25 @@ function DashboardAuthed() {
 							</h1>
 						</div>
 						<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-							<AddObraDialog />
+							<AddObraButton />
 						</div>
 					</div>
 
-					<div className="grid grid-cols-3 gap-8">
-						<div className="border-l border-border pl-6">
-							<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+					<div className="grid grid-cols-3 gap-3 sm:gap-8">
+						<div className="border-l border-border pl-3 sm:pl-6">
+							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
 								Pendientes
 							</p>
 							<p className="font-serif text-3xl mt-1">{backlog.length}</p>
 						</div>
-						<div className="border-l border-border pl-6">
-							<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+						<div className="border-l border-border pl-3 sm:pl-6">
+							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
 								Terminadas
 							</p>
 							<p className="font-serif text-3xl mt-1">{finished.length}</p>
 						</div>
-						<div className="border-l border-border pl-6">
-							<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
+						<div className="border-l border-border pl-3 sm:pl-6">
+							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
 								Pausadas
 							</p>
 							<p className="font-serif text-3xl mt-1">{paused.length}</p>

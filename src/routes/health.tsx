@@ -3,7 +3,8 @@ import { useAuthToken, useConvexAuth } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
 import { useMemo, useState } from "react";
-import { ObraEditSheet } from "@/components/obra-edit-sheet";
+import { useObraActions } from "@/components/obra-actions";
+import { ObraContextMenu } from "@/components/obra-context-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getMetadataHealth } from "@/lib/metadata/health";
@@ -46,7 +47,7 @@ function SanidadAuthed() {
 	const [selected, setSelected] = useState<string[]>([]);
 	const [running, setRunning] = useState<string[]>([]);
 	const [results, setResults] = useState<Record<string, string>>({});
-	const [editingObraId, setEditingObraId] = useState<string | null>(null);
+	const { openEdit } = useObraActions();
 	const obras = useMemo(() => (docs ?? []).map(obraFromDoc), [docs]);
 	const unhealthy = obras.filter(
 		(obra) => getMetadataHealth(obra).missing.length > 0,
@@ -141,7 +142,7 @@ function SanidadAuthed() {
 							proveedor.
 						</p>
 					</div>
-					<div className="flex gap-2">
+					<div className="flex flex-wrap gap-2">
 						<Button
 							variant="outline"
 							onClick={() =>
@@ -180,80 +181,72 @@ function SanidadAuthed() {
 							const health = getMetadataHealth(obra);
 							const canUpdate = Boolean(obra.external);
 							return (
-								<article
-									key={obra.id}
-									className="flex flex-col gap-4 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
-								>
-									<div className="flex min-w-0 items-start gap-3">
-										{canUpdate && (
-											<input
-												type="checkbox"
-												checked={selectedIds.has(obra.id)}
-												onChange={(event) =>
-													setSelected((current) =>
-														event.target.checked
-															? [...new Set([...current, obra.id])]
-															: current.filter((id) => id !== obra.id),
-													)
-												}
-												aria-label={`Seleccionar ${obra.title}`}
-												className="mt-1 size-4 accent-primary"
-											/>
-										)}
-										<div className="min-w-0">
-											<Link
-												to="/obra/$obraId"
-												params={{ obraId: obra.id }}
-												className="font-medium hover:underline"
-											>
-												{obra.title}
-											</Link>
-											<p className="text-xs text-muted-foreground">
-												{typeLabels[obra.type]} · Falta:{" "}
-												{health.missing.join(", ")}
-											</p>
+								<ObraContextMenu key={obra.id} obra={obra}>
+									<article className="flex flex-col gap-4 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+										<div className="flex min-w-0 items-start gap-3">
+											{canUpdate && (
+												<input
+													type="checkbox"
+													checked={selectedIds.has(obra.id)}
+													onChange={(event) =>
+														setSelected((current) =>
+															event.target.checked
+																? [...new Set([...current, obra.id])]
+																: current.filter((id) => id !== obra.id),
+														)
+													}
+													aria-label={`Seleccionar ${obra.title}`}
+													className="mt-1 size-4 accent-primary"
+												/>
+											)}
+											<div className="min-w-0">
+												<Link
+													to="/obra/$obraId"
+													params={{ obraId: obra.id }}
+													className="font-medium hover:underline"
+												>
+													{obra.title}
+												</Link>
+												<p className="text-xs text-muted-foreground">
+													{typeLabels[obra.type]} · Falta:{" "}
+													{health.missing.join(", ")}
+												</p>
+											</div>
 										</div>
-									</div>
-									<div className="flex items-center gap-2">
-										{results[obra.id] && (
-											<span className="text-xs text-muted-foreground">
-												{results[obra.id]}
-											</span>
-										)}
-										<Button
-											size="sm"
-											variant="ghost"
-											onClick={() => setEditingObraId(obra.id)}
-										>
-											Editar manualmente
-										</Button>
-										{!canUpdate ? (
-											<Badge variant="outline">Sin fuente externa</Badge>
-										) : (
+										<div className="flex items-center gap-2">
+											{results[obra.id] && (
+												<span className="text-xs text-muted-foreground">
+													{results[obra.id]}
+												</span>
+											)}
 											<Button
 												size="sm"
-												variant="outline"
-												disabled={runningIds.has(obra.id)}
-												onClick={() => void refresh(obra)}
+												variant="ghost"
+												onClick={() => openEdit(obra.id)}
 											>
-												{runningIds.has(obra.id)
-													? "Actualizando…"
-													: "Actualizar"}
+												Editar manualmente
 											</Button>
-										)}
-									</div>
-								</article>
+											{!canUpdate ? (
+												<Badge variant="outline">Sin fuente externa</Badge>
+											) : (
+												<Button
+													size="sm"
+													variant="outline"
+													disabled={runningIds.has(obra.id)}
+													onClick={() => void refresh(obra)}
+												>
+													{runningIds.has(obra.id)
+														? "Actualizando…"
+														: "Actualizar"}
+												</Button>
+											)}
+										</div>
+									</article>
+								</ObraContextMenu>
 							);
 						})}
 					</div>
 				)}
-				<ObraEditSheet
-					obraId={editingObraId}
-					open={editingObraId !== null}
-					onOpenChange={(open) => {
-						if (!open) setEditingObraId(null);
-					}}
-				/>
 			</div>
 		</main>
 	);

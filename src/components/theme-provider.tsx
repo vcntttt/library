@@ -89,3 +89,12 @@ export const useTheme = () => {
 
 	return context;
 };
+
+// Alterna entre claro y oscuro partiendo del tema que se ve ahora.
+export function useToggleTheme() {
+	const { setTheme } = useTheme();
+	return () =>
+		setTheme(
+			document.documentElement.classList.contains("dark") ? "light" : "dark",
+		);
+}

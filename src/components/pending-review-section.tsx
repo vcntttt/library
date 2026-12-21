@@ -1,18 +1,13 @@
 import { api as convexApi } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQuery } from "convex/react";
-import { useState } from "react";
-import { CompletionReviewDialog } from "@/components/completion-review-dialog";
+import { useQuery } from "convex/react";
+import { useObraActions } from "@/components/obra-actions";
+import { ObraContextMenu } from "@/components/obra-context-menu";
 import { Button } from "@/components/ui/button";
 
 export function PendingReviewSection() {
 	const reviews = useQuery(convexApi.obras.listPendingReviews, { limit: 12 });
-	const saveReview = useMutation(convexApi.obras.saveReview);
-	const snoozeReview = useMutation(convexApi.obras.snoozeReview);
-	const skipReview = useMutation(convexApi.obras.skipReview);
-	const [selectedId, setSelectedId] = useState<Id<"obras"> | null>(null);
-	const selected = reviews?.find((obra) => obra.id === selectedId);
+	const { openReview } = useObraActions();
 
 	if (reviews === undefined || reviews.length === 0) return null;
 
@@ -33,41 +28,27 @@ export function PendingReviewSection() {
 					Ir a Lectura
 				</Link>
 			</div>
-			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{reviews.map((obra) => (
-					<div
-						key={obra.id}
-						className="flex items-center justify-between gap-3 border border-border bg-card p-4"
-					>
-						<div className="min-w-0">
-							<p className="truncate font-medium">{obra.title}</p>
-							<p className="mt-1 text-xs text-muted-foreground">
-								Obra terminada
-							</p>
+					<ObraContextMenu key={obra.id} obra={obra}>
+						<div className="flex items-center justify-between gap-3 border border-border bg-card p-4">
+							<div className="min-w-0">
+								<p className="truncate font-medium">{obra.title}</p>
+								<p className="mt-1 text-xs text-muted-foreground">
+									Obra terminada
+								</p>
+							</div>
+							<Button
+								size="sm"
+								className="shrink-0 rounded-none"
+								onClick={() => openReview(obra)}
+							>
+								Escribir
+							</Button>
 						</div>
-						<Button
-							size="sm"
-							className="shrink-0 rounded-none"
-							onClick={() => setSelectedId(obra.id)}
-						>
-							Escribir
-						</Button>
-					</div>
+					</ObraContextMenu>
 				))}
 			</div>
-			{selected && (
-				<CompletionReviewDialog
-					open
-					onOpenChange={(open) => {
-						if (!open) setSelectedId(null);
-					}}
-					title={selected.title}
-					initialReview={selected.review}
-					onSave={(review) => saveReview({ id: selected.id, review })}
-					onLater={() => snoozeReview({ id: selected.id })}
-					onSkip={() => skipReview({ id: selected.id })}
-				/>
-			)}
 		</section>
 	);
 }

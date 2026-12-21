@@ -15,11 +15,13 @@ import {
 	isMetadataOngoing,
 	isObraUpToDate,
 } from "@/lib/metadata/format";
-import type { Obra, ObraId } from "@/lib/types";
+import type { Obra } from "@/lib/types";
 import { normalizeReadingUrl } from "@/lib/url";
 import type { LibrarySort, SortKey } from "./biblioteca-filtering";
 import type { VisibleColumns } from "./biblioteca-preferences";
+import { useObraActions } from "./obra-actions";
 import { ObraCard } from "./obra-card";
+import { ObraContextMenu } from "./obra-context-menu";
 import { ObraStatusCell } from "./obra-status-cell";
 import { TypeBadge } from "./type-badge";
 
@@ -60,7 +62,7 @@ export function BibliotecaMobileList({
 					</p>
 				</div>
 			) : (
-				<div className="grid gap-3">
+				<div className="grid grid-cols-1 gap-3">
 					{filteredObras.map((obra) => {
 						return (
 							<div key={obra.id}>
@@ -79,12 +81,10 @@ export function BibliotecaDesktopList({
 	visibleColumns,
 	sort,
 	onSort: handleSort,
-	onEdit,
 }: LibraryListProps & {
 	visibleColumns: VisibleColumns;
 	sort: LibrarySort;
 	onSort: (key: SortKey) => void;
-	onEdit: (id: ObraId) => void;
 }) {
 	const sortKey = sort.key;
 	const sortDir = sort.dir;
@@ -197,7 +197,6 @@ export function BibliotecaDesktopList({
 								key={obra.id}
 								obra={obra}
 								visibleColumns={visibleColumns}
-								onEdit={onEdit}
 							/>
 						))
 					)}
@@ -209,12 +208,11 @@ export function BibliotecaDesktopList({
 function BibliotecaRow({
 	obra,
 	visibleColumns,
-	onEdit,
 }: {
 	obra: Obra;
 	visibleColumns: VisibleColumns;
-	onEdit: (id: ObraId) => void;
 }) {
+	const { openEdit } = useObraActions();
 	const metaLine = getObraMetaLine(obra);
 	const showOngoingBadge =
 		(obra.type === "series" || obra.type === "anime") &&
@@ -222,88 +220,87 @@ function BibliotecaRow({
 	const showUpToDateBadge = isObraUpToDate(obra);
 	const readingUrl = normalizeReadingUrl(obra.readingUrl);
 	return (
-		<TableRow
-			key={obra.id}
-			className="group transition-colors hover:bg-muted/50"
-		>
-			<TableCell>
-				<div className="flex items-center gap-3">
-					{obra.coverUrl && (
-						<div className="h-12 w-8 overflow-hidden bg-background">
-							<img
-								src={obra.coverUrl}
-								alt={`Portada de ${obra.title}`}
-								className="h-full w-full object-cover"
-								loading="lazy"
-							/>
+		<ObraContextMenu obra={obra}>
+			<TableRow className="group transition-colors hover:bg-muted/50">
+				<TableCell>
+					<div className="flex items-center gap-3">
+						{obra.coverUrl && (
+							<div className="h-12 w-8 overflow-hidden bg-background">
+								<img
+									src={obra.coverUrl}
+									alt={`Portada de ${obra.title}`}
+									className="h-full w-full object-cover"
+									loading="lazy"
+								/>
+							</div>
+						)}
+						<div className="min-w-0">
+							<Link
+								to="/obra/$obraId"
+								params={{
+									obraId: obra.id,
+								}}
+								className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
+							>
+								{obra.title}
+							</Link>
+							{obra.creator && (
+								<p className="truncate text-sm text-muted-foreground">
+									{obra.creator}
+								</p>
+							)}
+							{metaLine && (
+								<p className="truncate text-sm text-muted-foreground">
+									{metaLine}
+								</p>
+							)}
 						</div>
-					)}
-					<div className="min-w-0">
-						<Link
-							to="/obra/$obraId"
-							params={{
-								obraId: obra.id,
-							}}
-							className="block truncate text-sm font-medium text-foreground transition-colors hover:text-primary"
-						>
-							{obra.title}
-						</Link>
-						{obra.creator && (
-							<p className="truncate text-sm text-muted-foreground">
-								{obra.creator}
-							</p>
-						)}
-						{metaLine && (
-							<p className="truncate text-sm text-muted-foreground">
-								{metaLine}
-							</p>
-						)}
 					</div>
-				</div>
-			</TableCell>
-			{visibleColumns.type && (
-				<TableCell>
-					<TypeBadge type={obra.type} format={obra.format} showIcon={false} />
 				</TableCell>
-			)}
-			{visibleColumns.status && (
-				<TableCell>
-					<ObraStatusCell
-						obra={obra}
-						showOngoingBadge={showOngoingBadge}
-						showUpToDateBadge={showUpToDateBadge}
-					/>
-				</TableCell>
-			)}
-			{visibleColumns.reading && (
+				{visibleColumns.type && (
+					<TableCell>
+						<TypeBadge type={obra.type} format={obra.format} showIcon={false} />
+					</TableCell>
+				)}
+				{visibleColumns.status && (
+					<TableCell>
+						<ObraStatusCell
+							obra={obra}
+							showOngoingBadge={showOngoingBadge}
+							showUpToDateBadge={showUpToDateBadge}
+						/>
+					</TableCell>
+				)}
+				{visibleColumns.reading && (
+					<TableCell className="text-right">
+						{readingUrl ? (
+							<a
+								href={readingUrl}
+								target="_blank"
+								rel="noreferrer"
+								className="inline-flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
+							>
+								<ExternalLink className="size-3.5" />
+								Ir a leer
+							</a>
+						) : (
+							<span className="text-sm text-muted-foreground">-</span>
+						)}
+					</TableCell>
+				)}
 				<TableCell className="text-right">
-					{readingUrl ? (
-						<a
-							href={readingUrl}
-							target="_blank"
-							rel="noreferrer"
-							className="inline-flex h-9 items-center gap-1.5 border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-foreground"
-						>
-							<ExternalLink className="size-3.5" />
-							Ir a leer
-						</a>
-					) : (
-						<span className="text-sm text-muted-foreground">-</span>
-					)}
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						className="size-9 rounded-none text-muted-foreground hover:text-foreground"
+						aria-label={`Editar ${obra.title}`}
+						onClick={() => openEdit(obra.id)}
+					>
+						<Pencil className="size-4" />
+					</Button>
 				</TableCell>
-			)}
-			<TableCell className="text-right">
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon"
-					className="size-9 rounded-none text-muted-foreground hover:text-foreground"
-					aria-label={`Editar ${obra.title}`}
-					onClick={() => onEdit(obra.id)}
-				>
-					<Pencil className="size-4" />
-				</Button>
-			</TableCell>
-		</TableRow>
+			</TableRow>
+		</ObraContextMenu>
 	);
 }

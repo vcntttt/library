@@ -2,7 +2,7 @@ import { api as convexApi } from "@convex/_generated/api";
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
-import { AddObraDialog } from "@/components/add-obra-dialog";
+import { AddObraButton } from "@/components/add-obra-button";
 import { ExplorarGrid } from "@/components/explorar-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obraFromDoc } from "@/lib/obras";
@@ -30,7 +30,7 @@ function ExplorarPage() {
 					</p>
 					<Link
 						to="/login"
-						className="text-sm underline underline-offset-4 text-[#B85C38]"
+						className="text-sm underline underline-offset-4 text-primary"
 					>
 						Ir a login
 					</Link>
@@ -82,14 +82,14 @@ function ExplorarAuthed() {
 						</p>
 					</div>
 					<div className="hidden sm:block">
-						<AddObraDialog />
+						<AddObraButton />
 					</div>
 				</div>
 
 				<ExplorarGrid obras={obras} isLoading={isLoading} />
 
 				<div className="fixed bottom-5 right-4 z-40 sm:hidden">
-					<AddObraDialog triggerMode="fab" />
+					<AddObraButton variant="fab" />
 				</div>
 			</div>
 		</div>

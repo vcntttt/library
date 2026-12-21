@@ -1,7 +1,9 @@
 import { api as convexApi } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
+import { Bookmark, Copy, EyeOff } from "lucide-react";
 import { useState } from "react";
+import { ActionContextMenu } from "@/components/action-context-menu";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { copyText } from "@/lib/clipboard";
 
 export function ReadingInbox() {
 	const annotations = useQuery(convexApi.reading.listAnnotations, {
@@ -146,60 +149,85 @@ export function ReadingInbox() {
 			) : (
 				<div className="space-y-3">
 					{annotations.map(({ annotation, document }) => (
-						<article
+						<ActionContextMenu
 							key={annotation._id}
-							className="space-y-4 border border-border bg-card p-5"
+							actions={[
+								{
+									label: "Conservar",
+									icon: Bookmark,
+									disabled:
+										isKeepingAll || updatingAnnotationId === annotation._id,
+									onSelect: () =>
+										void handleStatusChange(annotation._id, "kept"),
+								},
+								{
+									label: "Ignorar",
+									icon: EyeOff,
+									disabled:
+										isKeepingAll || updatingAnnotationId === annotation._id,
+									onSelect: () =>
+										void handleStatusChange(annotation._id, "ignored"),
+								},
+								{
+									label: "Copiar pasaje",
+									icon: Copy,
+									onSelect: () =>
+										void copyText(annotation.text, "Pasaje copiado"),
+								},
+							]}
 						>
-							<div className="flex flex-wrap items-center justify-between gap-3">
-								<div className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
-									{document?.title ?? "Documento sin título"}
+							<article className="space-y-4 border border-border bg-card p-5">
+								<div className="flex flex-wrap items-center justify-between gap-3">
+									<div className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+										{document?.title ?? "Documento sin título"}
+									</div>
+									<div className="text-xs text-muted-foreground">
+										{annotation.pageNumber ? `p. ${annotation.pageNumber}` : ""}
+									</div>
 								</div>
-								<div className="text-xs text-muted-foreground">
-									{annotation.pageNumber ? `p. ${annotation.pageNumber}` : ""}
+								<blockquote className="border-l-2 border-primary pl-4 font-serif text-lg leading-relaxed">
+									{annotation.text}
+								</blockquote>
+								{annotation.note && (
+									<p className="text-sm text-muted-foreground">
+										Nota: {annotation.note}
+									</p>
+								)}
+								{annotation.possibleDuplicateOf && (
+									<p className="border-l-2 border-amber-500 pl-3 text-xs text-amber-700 dark:text-amber-300">
+										Posible duplicado: compáralo antes de conservarlo.
+									</p>
+								)}
+								<div className="flex flex-wrap gap-2">
+									<Button
+										variant="outline"
+										size="sm"
+										className="rounded-none"
+										disabled={
+											isKeepingAll || updatingAnnotationId === annotation._id
+										}
+										onClick={() =>
+											void handleStatusChange(annotation._id, "kept")
+										}
+									>
+										Conservar
+									</Button>
+									<Button
+										variant="ghost"
+										size="sm"
+										className="rounded-none"
+										disabled={
+											isKeepingAll || updatingAnnotationId === annotation._id
+										}
+										onClick={() =>
+											void handleStatusChange(annotation._id, "ignored")
+										}
+									>
+										Ignorar
+									</Button>
 								</div>
-							</div>
-							<blockquote className="border-l-2 border-primary pl-4 font-serif text-lg leading-relaxed">
-								{annotation.text}
-							</blockquote>
-							{annotation.note && (
-								<p className="text-sm text-muted-foreground">
-									Nota: {annotation.note}
-								</p>
-							)}
-							{annotation.possibleDuplicateOf && (
-								<p className="border-l-2 border-amber-500 pl-3 text-xs text-amber-700 dark:text-amber-300">
-									Posible duplicado: compáralo antes de conservarlo.
-								</p>
-							)}
-							<div className="flex flex-wrap gap-2">
-								<Button
-									variant="outline"
-									size="sm"
-									className="rounded-none"
-									disabled={
-										isKeepingAll || updatingAnnotationId === annotation._id
-									}
-									onClick={() =>
-										void handleStatusChange(annotation._id, "kept")
-									}
-								>
-									Conservar
-								</Button>
-								<Button
-									variant="ghost"
-									size="sm"
-									className="rounded-none"
-									disabled={
-										isKeepingAll || updatingAnnotationId === annotation._id
-									}
-									onClick={() =>
-										void handleStatusChange(annotation._id, "ignored")
-									}
-								>
-									Ignorar
-								</Button>
-							</div>
-						</article>
+							</article>
+						</ActionContextMenu>
 					))}
 				</div>
 			)}

@@ -5,7 +5,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { CompletionReviewDialog } from "@/components/completion-review-dialog";
+import { useObraActions } from "@/components/obra-actions";
 import { ObraStatusProgress } from "@/components/obra-status-progress";
 import { SeasonProgressEditor } from "@/components/season-progress-editor";
 import { statusDots } from "@/components/status-tokens";
@@ -17,52 +17,16 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { isMetadataFinished } from "@/lib/metadata/format";
-import { isPositiveCount } from "@/lib/progress";
+import {
+	allStatuses,
+	getTrackingControls,
+	getUpToDatePatch,
+	shouldOfferReview,
+	startedStatusPatch,
+} from "@/lib/obra-tracking";
 import { getStatusLabel } from "@/lib/status";
 import type { Obra, ObraSeason, ObraStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const allStatuses: ObraStatus[] = [
-	"backlog",
-	"in-progress",
-	"paused",
-	"hiatus",
-	"finished",
-	"dropped",
-];
-
-// Avanzar progreso con capítulos o episodios vistos pasa a "en progreso" salvo que la obra ya lo esté.
-function startedStatusPatch(status: ObraStatus, current: number) {
-	return status !== "in-progress" && current > 0
-		? { status: "in-progress" as const }
-		: {};
-}
-
-// La reseña se ofrece al terminar una obra salvo que ya tenga una o el usuario la haya omitido.
-function shouldOfferReview(obra: Obra) {
-	return !obra.review && obra.reviewStatus !== "skipped";
-}
-
-// Qué controles de progreso ofrece el picker: las obras con lectura vinculada los reciben del sync.
-function getPickerProgress(obra: Obra) {
-	const progressTotal = obra.progress?.total ?? 0;
-	const releasedCount =
-		obra.type === "manga" || obra.type === "manhwa"
-			? obra.metadata?.latestChapter
-			: obra.metadata?.episodesAired;
-	return {
-		progressTotal,
-		progressCurrent: obra.progress?.current ?? 0,
-		showProgress:
-			obra.type !== "movie" &&
-			!obra.readingDocumentId &&
-			obra.status !== "backlog" &&
-			obra.status !== "finished" &&
-			progressTotal > 0,
-		releasedCount,
-		canMarkUpToDate: isPositiveCount(releasedCount),
-	};
-}
 
 // Ejecuta mutaciones del picker dejando su error visible; attempt devuelve false si no se guardó.
 function useActionError() {
@@ -87,11 +51,8 @@ interface ObraStatusPickerProps {
 
 export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 	const updateObra = useMutation(convexApi.obras.update);
-	const saveReview = useMutation(convexApi.obras.saveReview);
-	const snoozeReview = useMutation(convexApi.obras.snoozeReview);
-	const skipReview = useMutation(convexApi.obras.skipReview);
+	const { openReview } = useObraActions();
 	const [isPickerOpen, setIsPickerOpen] = useState(false);
-	const [isReviewOpen, setIsReviewOpen] = useState(false);
 	const [isSeasonEditorOpen, setIsSeasonEditorOpen] = useState(false);
 	const [progressDraft, setProgressDraft] = useState<{
 		current: number;
@@ -100,13 +61,8 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 	const { actionError, attempt, clearActionError } = useActionError();
 
 	const obraId = obra.id as Id<"obras">;
-	const {
-		progressTotal,
-		progressCurrent,
-		showProgress,
-		releasedCount,
-		canMarkUpToDate,
-	} = getPickerProgress(obra);
+	const { progressTotal, progressCurrent, showProgress, canMarkUpToDate } =
+		getTrackingControls(obra);
 	const displayedProgressCurrent = progressDraft?.current ?? progressCurrent;
 	const displayedProgressTotal = progressDraft?.total ?? progressTotal;
 
@@ -125,9 +81,7 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		closePicker();
 
 		if (nextStatus === "finished" && shouldOfferReview(obra)) {
-			setTimeout(() => {
-				setIsReviewOpen(true);
-			}, 15);
+			setTimeout(() => openReview(obra), 15);
 		}
 	};
 
@@ -160,14 +114,8 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 	};
 
 	const handleMarkUpToDate = async () => {
-		if (!releasedCount || releasedCount <= 0) return;
-		const nextTotal = Math.max(progressTotal, releasedCount);
-		const patch: Record<string, unknown> = {
-			progress: { current: releasedCount, total: nextTotal },
-		};
-		if (obra.status !== "in-progress") {
-			patch.status = "in-progress";
-		}
+		const patch = getUpToDatePatch(obra);
+		if (!patch) return;
 		const saved = await attempt(
 			() => updateObra({ id: obraId, patch }),
 			"No se pudo marcar al día.",
@@ -223,7 +171,7 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		if (!saved || !shouldFinishObra) return;
 		setIsSeasonEditorOpen(false);
 		closePicker();
-		if (shouldOfferReview(obra)) setIsReviewOpen(true);
+		if (shouldOfferReview(obra)) openReview(obra);
 	};
 
 	const handlePickerOpenChange = (open: boolean) => {
@@ -232,18 +180,6 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 		} else {
 			setIsPickerOpen(true);
 		}
-	};
-
-	const handleSaveReview = async (review: string) => {
-		await saveReview({ id: obraId, review });
-	};
-
-	const handleLaterReview = async () => {
-		await snoozeReview({ id: obraId });
-	};
-
-	const handleSkipReview = async () => {
-		await skipReview({ id: obraId });
 	};
 
 	return (
@@ -340,15 +276,6 @@ export function ObraStatusPicker({ obra, children }: ObraStatusPickerProps) {
 				total={progressTotal}
 				onChange={(next) => void handleSeasonProgressChange(next)}
 				onFinishSeason={(next) => void handleFinishSeason(next)}
-			/>
-			<CompletionReviewDialog
-				open={isReviewOpen}
-				onOpenChange={setIsReviewOpen}
-				title={obra.title}
-				initialReview={obra.review}
-				onSave={handleSaveReview}
-				onLater={handleLaterReview}
-				onSkip={handleSkipReview}
 			/>
 		</>
 	);

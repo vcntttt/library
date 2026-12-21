@@ -9,6 +9,7 @@ import {
 	waitFor,
 } from "@testing-library/react";
 import { getFunctionName } from "convex/server";
+import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AddObraDialog } from "./add-obra-dialog";
 
@@ -17,11 +18,20 @@ vi.setConfig({ testTimeout: 20_000 });
 configure({ asyncUtilTimeout: 5_000 });
 
 const mutations = vi.hoisted(() => new Map<string, (args: never) => unknown>());
+const library = vi.hoisted(() => ({ existing: null as unknown }));
 
 vi.mock("convex/react", () => ({
 	useMutation: (reference: Parameters<typeof getFunctionName>[0]) =>
 		mutations.get(getFunctionName(reference)),
-	useQuery: () => [{ tags: ["sci-fi"] }],
+	useQuery: (
+		reference: Parameters<typeof getFunctionName>[0],
+		args: unknown,
+	) => {
+		if (args === "skip") return undefined;
+		return getFunctionName(reference) === "obras:findExisting"
+			? library.existing
+			: [{ tags: ["sci-fi"] }];
+	},
 }));
 vi.mock("@convex-dev/auth/react", () => ({ useAuthToken: () => "token" }));
 
@@ -34,7 +44,10 @@ const create = vi.fn(async (input: { status: string }) => ({
 	finishedAt: input.status === "finished" ? Date.now() : undefined,
 	...input,
 }));
-const update = vi.fn(async (_args: unknown) => undefined);
+const update = vi.fn(async ({ patch }: { patch: object }) => ({
+	...(library.existing as object),
+	...patch,
+}));
 const remove = vi.fn(async (_args: unknown) => undefined);
 
 beforeEach(() => {
@@ -45,14 +58,23 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	library.existing = null;
 	vi.clearAllMocks();
 	vi.unstubAllGlobals();
 });
 
-async function openManualMovie() {
-	render(<AddObraDialog />);
-	fireEvent.click(screen.getByRole("button", { name: "Agregar nueva obra" }));
+function OpenDialog() {
+	const [open, setOpen] = useState(true);
+	return <AddObraDialog open={open} onOpenChange={setOpen} />;
+}
+
+async function openMovieSearch() {
+	render(<OpenDialog />);
 	fireEvent.click(await screen.findByRole("button", { name: "Película" }));
+}
+
+async function openManualMovie() {
+	await openMovieSearch();
 	fireEvent.click(
 		screen.getByRole("button", { name: "Saltar búsqueda y crear manualmente" }),
 	);

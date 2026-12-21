@@ -3,14 +3,11 @@ import { FinalStep } from "@/components/add-obra/final-step";
 import { MetadataSearch } from "@/components/add-obra/metadata-search";
 import { TypeSelector } from "@/components/add-obra/type-selector";
 import { useObraMetadata } from "@/components/add-obra/use-obra-metadata";
-import { Plus } from "@/components/icons";
-import { Button } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@/components/ui/dialog";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
 import type { ObraType } from "@/lib/types";
@@ -39,15 +36,11 @@ const metadataSourceByType: Record<
 };
 
 interface AddObraDialogProps {
-	triggerMode?: "default" | "fab";
-	className?: string;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }
 
-export function AddObraDialog({
-	triggerMode = "default",
-	className,
-}: AddObraDialogProps = {}) {
-	const [open, setOpen] = useState(false);
+export function AddObraDialog({ open, onOpenChange }: AddObraDialogProps) {
 	const [step, setStep] = useState<1 | 2 | 3>(1);
 	const [activeType, setActiveType] = useState<ObraType | "">("");
 	const metadata = useObraMetadata({ open, activeType });
@@ -57,7 +50,7 @@ export function AddObraDialog({
 		: "";
 
 	const handleOpenChange = (nextOpen: boolean) => {
-		setOpen(nextOpen);
+		onOpenChange(nextOpen);
 		if (nextOpen) return;
 		metadata.reset();
 		setStep(1);
@@ -82,36 +75,6 @@ export function AddObraDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogTrigger
-				render={
-					triggerMode === "fab" ? (
-						<Button
-							size="icon-lg"
-							className={`group size-14 rounded-full shadow-lg shadow-primary/30 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40 ${className ?? ""}`}
-							aria-label="Agregar nueva obra"
-						/>
-					) : (
-						<Button
-							size="lg"
-							className={`group h-10 gap-2 rounded-full px-4 font-semibold shadow-md shadow-primary/25 transition-all hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30 ${className ?? ""}`}
-							aria-label="Agregar nueva obra"
-						/>
-					)
-				}
-			>
-				<Plus
-					className={
-						triggerMode === "fab"
-							? "h-5 w-5 transition-transform group-hover:rotate-90"
-							: "h-4 w-4 transition-transform group-hover:rotate-90"
-					}
-				/>
-				{triggerMode === "default" ? (
-					"Agregar obra"
-				) : (
-					<span className="sr-only">Agregar obra</span>
-				)}
-			</DialogTrigger>
 			<DialogContent
 				className={cn(
 					"max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-xl transition-none",

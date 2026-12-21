@@ -1,18 +1,14 @@
-import { api as convexApi } from "@convex/_generated/api";
-import type { Id } from "@convex/_generated/dataModel";
-import { useMutation } from "convex/react";
-import { useState } from "react";
-import { CompletionReviewDialog } from "@/components/completion-review-dialog";
+import { Copy } from "lucide-react";
+import { ActionContextMenu } from "@/components/action-context-menu";
+import { useObraActions } from "@/components/obra-actions";
 import { Button } from "@/components/ui/button";
+import { copyText } from "@/lib/clipboard";
 import type { DetailItem } from "@/lib/obra-detail-items";
 import type { Obra } from "@/lib/types";
 import { formatDateShort } from "@/lib/utils";
 
 export function PersonalNotesSection({ obra }: { obra: Obra }) {
-	const saveReview = useMutation(convexApi.obras.saveReview);
-	const snoozeReview = useMutation(convexApi.obras.snoozeReview);
-	const skipReview = useMutation(convexApi.obras.skipReview);
-	const [isReviewOpen, setIsReviewOpen] = useState(false);
+	const { openReview } = useObraActions();
 	const dateItems: DetailItem[] = [];
 	if (obra.type === "movie") {
 		const watchedAt = obra.finishedAt ?? obra.startedAt;
@@ -50,7 +46,7 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 					<Button
 						type="button"
 						className="rounded-none"
-						onClick={() => setIsReviewOpen(true)}
+						onClick={() => openReview(obra)}
 					>
 						Escribir reseña
 					</Button>
@@ -58,7 +54,7 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 			)}
 			{obra.review && (
 				<div className="border-l-2 border-primary py-1 pl-6">
-					<p className="mb-2 text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
+					<p className="mb-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">
 						Reseña
 					</p>
 					<p className="whitespace-pre-wrap font-serif text-xl leading-relaxed text-foreground">
@@ -66,35 +62,35 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 					</p>
 				</div>
 			)}
-			<CompletionReviewDialog
-				open={isReviewOpen}
-				onOpenChange={setIsReviewOpen}
-				title={obra.title}
-				initialReview={obra.review}
-				onSave={(review) => saveReview({ id: obra.id as Id<"obras">, review })}
-				onLater={() => snoozeReview({ id: obra.id as Id<"obras"> })}
-				onSkip={() => skipReview({ id: obra.id as Id<"obras"> })}
-			/>
 			{obra.quotes.length > 0 && (
 				<div className="space-y-3">
-					<p className="mb-3 text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
+					<p className="mb-3 text-xs uppercase tracking-[0.3em] text-muted-foreground">
 						Citas
 					</p>
 					<div className="grid gap-3 sm:grid-cols-2">
 						{obra.quotes.map((quote) => (
-							<figure
+							<ActionContextMenu
 								key={quote.id}
-								className="border border-border bg-card p-4"
+								actions={[
+									{
+										label: "Copiar cita",
+										icon: Copy,
+										onSelect: () =>
+											void copyText(quote.content, "Cita copiada"),
+									},
+								]}
 							>
-								<blockquote className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-foreground">
-									{quote.content}
-								</blockquote>
-								{quote.characterName && (
-									<figcaption className="mt-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-										{quote.characterName}
-									</figcaption>
-								)}
-							</figure>
+								<figure className="border border-border bg-card p-4">
+									<blockquote className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-foreground">
+										{quote.content}
+									</blockquote>
+									{quote.characterName && (
+										<figcaption className="mt-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+											{quote.characterName}
+										</figcaption>
+									)}
+								</figure>
+							</ActionContextMenu>
 						))}
 					</div>
 				</div>
@@ -103,7 +99,7 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 				<div className="grid gap-3 sm:grid-cols-2">
 					{dateItems.map((item) => (
 						<div key={item.label} className="border-l border-border pl-4">
-							<p className="text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
+							<p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
 								{item.label}
 							</p>
 							<p className="mt-1 text-sm">{item.value}</p>
@@ -113,7 +109,7 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 			)}
 			{obra.tags.length > 0 && (
 				<div className="space-y-2">
-					<p className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground">
+					<p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
 						Etiquetas
 					</p>
 					<div className="flex flex-wrap gap-2">

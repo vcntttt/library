@@ -6,8 +6,11 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { ConvexReactClient } from "convex/react";
+import { ObraActionsProvider } from "@/components/obra-actions";
+import { PageContextMenu } from "@/components/page-context-menu";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Header from "../components/Header";
 import appCss from "../styles.css?url";
@@ -79,8 +82,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<ConvexAuthProvider client={convex}>
 					<ThemeProvider>
 						<TooltipProvider>
-							<Header />
-							{children}
+							<ObraActionsProvider>
+								<PageContextMenu>
+									<Header />
+									{children}
+								</PageContextMenu>
+							</ObraActionsProvider>
+							<Toaster />
 						</TooltipProvider>
 					</ThemeProvider>
 				</ConvexAuthProvider>
