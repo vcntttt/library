@@ -213,7 +213,7 @@ function SanidadAuthed() {
 												</p>
 											</div>
 										</div>
-										<div className="flex items-center gap-2">
+										<div className="flex flex-wrap items-center gap-2">
 											{results[obra.id] && (
 												<span className="text-xs text-muted-foreground">
 													{results[obra.id]}
