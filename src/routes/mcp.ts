@@ -24,10 +24,10 @@ async function handleMcpRequest(request: Request) {
 		sessionIdGenerator: undefined,
 		enableJsonResponse: true,
 	});
-	const server = createLibraryMcpServer(
-		createConvexServiceClient(ownerId),
-		process.env.OBSIDIAN_VAULT_PATH,
-	);
+	const server = createLibraryMcpServer(createConvexServiceClient(ownerId), {
+		vaultPath: process.env.OBSIDIAN_VAULT_PATH,
+		booksPath: process.env.READING_BOOKS_PATH,
+	});
 	await server.connect(transport);
 	return transport.handleRequest(request);
 }
