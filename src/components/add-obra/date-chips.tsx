@@ -1,7 +1,8 @@
 import { CalendarDays } from "lucide-react";
 import { useId, useState } from "react";
-import { DatePicker, formatDateValue } from "@/components/date-picker";
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
+import { formatDateValue } from "@/lib/local-date";
 import { formatDateInput, parseDateInput } from "@/lib/utils";
 
 const HALF_DAY_MS = 12 * 60 * 60 * 1000;

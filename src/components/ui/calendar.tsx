@@ -66,7 +66,7 @@ function Chevron({
 }
 
 function CaptionSelect({
-	options = [],
+	options,
 	value,
 	onChange,
 	"aria-label": ariaLabel,
@@ -89,7 +89,7 @@ function CaptionSelect({
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent alignItemWithTrigger={false} className="max-h-64 min-w-28">
-				{options.map((option) => (
+				{options?.map((option) => (
 					<SelectItem
 						key={option.value}
 						value={option.value}
