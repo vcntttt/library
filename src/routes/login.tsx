@@ -28,7 +28,6 @@ function LoginPage() {
 	const nameId = useId();
 	const emailId = useId();
 	const passwordId = useId();
-	const inviteCodeId = useId();
 	const [error, setError] = useState<string | null>(null);
 
 	const form = useForm({
@@ -37,7 +36,6 @@ function LoginPage() {
 			name: "",
 			email: "",
 			password: "",
-			inviteCode: "",
 		},
 		onSubmit: async ({ value }) => {
 			setError(null);
@@ -48,7 +46,6 @@ function LoginPage() {
 				formData.set("flow", value.mode === "signup" ? "signUp" : "signIn");
 				if (value.mode === "signup") {
 					formData.set("name", value.name.trim() || "Usuario");
-					formData.set("inviteCode", value.inviteCode ?? "");
 				}
 				await signIn("password", formData);
 
@@ -106,23 +103,6 @@ function LoginPage() {
 														onChange={(e) => field.handleChange(e.target.value)}
 														placeholder="Tu nombre"
 														autoComplete="name"
-													/>
-												</div>
-											)}
-										</form.Field>
-									)}
-
-									{mode === "signup" && (
-										<form.Field name="inviteCode">
-											{(field) => (
-												<div className="space-y-2">
-													<Label htmlFor={inviteCodeId}>
-														Código de invitación
-													</Label>
-													<Input
-														id={inviteCodeId}
-														value={field.state.value}
-														onChange={(e) => field.handleChange(e.target.value)}
 													/>
 												</div>
 											)}

@@ -130,7 +130,6 @@ Configurar en `.env.local` o copiar desde `.env.example`:
 - `READING_SYNC_URL` (opcional, URL pública de Library para `reading:sync`)
 - `LIBRARY_MCP_SECRET` (token Bearer del servidor MCP en `/mcp`; sin él la ruta responde 503)
 - `ALFRED_NOTIFY_USER_EMAIL` (email del único usuario cuyas obras se envían a Alfred)
-- `SIGNUP_INVITE_CODE` (código obligatorio para crear una cuenta; sin esta variable el registro queda cerrado)
 
 ## Scripts
 
@@ -186,7 +185,6 @@ El contenedor necesita estas variables:
 - `READING_SYNC_URL` (opcional)
 - `LIBRARY_MCP_SECRET`
 - `ALFRED_NOTIFY_USER_EMAIL` (email del único usuario cuyas obras se envían a Alfred)
-- `SIGNUP_INVITE_CODE` (código obligatorio para crear una cuenta)
 
 ### Verificación E2E en navegador
 
@@ -264,7 +262,7 @@ Estado actual de trabajo:
 
 Hecho:
 
-- Endurecer flujo de alta/login en Convex Auth (registro cerrado con código de invitación vía `SIGNUP_INVITE_CODE`)
+- Registro abierto a propósito: la web y Convex solo se publican en la tailnet. Si alguno se expone a internet, hay que cerrarlo antes
 - Progreso editable (current/total) y fechas (inicio/término): hoja de edición con guardado automático
 - UI de notas y review: notas y citas por obra, ciclo de reseñas pendiente/completada/saltada
 
