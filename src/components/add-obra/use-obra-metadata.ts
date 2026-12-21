@@ -22,6 +22,9 @@ function isMetadataDirectUrlFallback(
 	);
 }
 
+// Tope de espera por el detalle al agregar; pasado ese tiempo bastan los datos de la búsqueda.
+const DETAILS_WAIT_MS = 4000;
+
 interface UseObraMetadataOptions {
 	open: boolean;
 	activeType: ObraType | "";
@@ -42,6 +45,7 @@ export function useObraMetadata({ open, activeType }: UseObraMetadataOptions) {
 		null,
 	);
 	const metadataAbortRef = useRef<AbortController | null>(null);
+	const detailsPromise = useRef<Promise<MetadataDetails | null> | null>(null);
 	const metadataDebounceRef = useRef<number | null>(null);
 	const authToken = useAuthToken();
 
@@ -134,7 +138,7 @@ export function useObraMetadata({ open, activeType }: UseObraMetadataOptions) {
 		setDetailsRequest(null);
 	};
 
-	const selectResult = async (result: MetadataSearchResult) => {
+	const loadDetails = async (result: MetadataSearchResult) => {
 		cancelDetails();
 		const controller = new AbortController();
 		setDetailsRequest(controller);
@@ -163,21 +167,38 @@ export function useObraMetadata({ open, activeType }: UseObraMetadataOptions) {
 
 			const payload = await response.json();
 			const nextDetails = payload?.details as MetadataDetails | undefined;
-			if (nextDetails && !controller.signal.aborted) setDetails(nextDetails);
+			if (!nextDetails || controller.signal.aborted) return null;
+			setDetails(nextDetails);
+			return nextDetails;
 		} catch (fetchError) {
-			if (controller.signal.aborted) return;
+			if (controller.signal.aborted) return null;
 			setError(
 				fetchError instanceof Error
 					? fetchError.message
 					: "No se pudo cargar metadatos.",
 			);
+			return null;
 		} finally {
 			setDetailsRequest((current) => (current === controller ? null : current));
 		}
 	};
 
+	const selectResult = (result: MetadataSearchResult) => {
+		detailsPromise.current = loadDetails(result);
+	};
+
+	// Entrega el detalle del resultado elegido, o `null` si falló, se canceló o tarda más de `DETAILS_WAIT_MS`.
+	const waitForDetails = () =>
+		Promise.race([
+			detailsPromise.current,
+			new Promise<null>((resolve) =>
+				setTimeout(() => resolve(null), DETAILS_WAIT_MS),
+			),
+		]);
+
 	const clearSelection = () => {
 		cancelDetails();
+		detailsPromise.current = null;
 		setSelected(null);
 		setDetails(null);
 		setError(null);
@@ -211,6 +232,7 @@ export function useObraMetadata({ open, activeType }: UseObraMetadataOptions) {
 		details,
 		isLoadingDetails: detailsRequest !== null,
 		selectResult,
+		waitForDetails,
 		clearSelection,
 		clearResults,
 		reset,

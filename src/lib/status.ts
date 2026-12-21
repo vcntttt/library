@@ -33,6 +33,15 @@ const genderByType: Record<ObraType, "masculine" | "feminine"> = {
 	manhwa: "masculine",
 };
 
+// Elige la forma que concuerda con el tipo: «la película», «el libro».
+export function matchGender(
+	type: ObraType,
+	masculine: string,
+	feminine: string,
+) {
+	return genderByType[type] === "masculine" ? masculine : feminine;
+}
+
 export function getStatusLabel(status: ObraStatus, type?: ObraType): string {
 	if (!type) return feminineStatusLabels[status];
 	const gender = genderByType[type];

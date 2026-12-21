@@ -26,17 +26,23 @@ export async function createManualObra(
 		.getByRole("button", { name: "Saltar búsqueda y crear manualmente" })
 		.click();
 
+	const isManga = input.type === "manga";
 	await page.getByLabel("Título").fill(input.title);
-	await page.getByLabel("Autor / Director / Estudio").fill(input.creator);
+	await page.getByLabel(isManga ? "Autoría" : "Creación").fill(input.creator);
 	await page
-		.getByLabel(input.type === "manga" ? "Total capítulos" : "Total episodios")
+		.getByLabel(isManga ? "Total de capítulos" : "Total de episodios")
 		.fill(input.totalProgress);
-	await page.getByLabel("Etiquetas (separadas por coma)").fill(input.tags);
-	if (input.status === "in-progress") {
-		await page.getByText("Pendiente", { exact: true }).last().click();
-		await page.getByRole("option", { name: "En progreso" }).click();
-	}
-	await page.getByRole("button", { name: "Agregar" }).click();
+	await page
+		.getByRole("button", {
+			name:
+				input.status === "in-progress"
+					? /^L[oa] estoy/
+					: /^Quiero (leerlo|verla)/,
+		})
+		.click();
+
+	await page.getByLabel("Etiquetas").fill(`${input.tags},`);
+	await page.getByRole("button", { name: "Listo" }).click();
 
 	await expect(page.getByRole("dialog")).toBeHidden();
 	await expect(page.getByRole("link", { name: input.title })).toBeVisible();
