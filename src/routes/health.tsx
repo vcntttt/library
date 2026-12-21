@@ -8,7 +8,7 @@ import { ObraContextMenu } from "@/components/obra-context-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getMetadataHealth } from "@/lib/metadata/health";
-import { buildMetadataPayload } from "@/lib/metadata/payload";
+import { buildMetadataRefreshPatch } from "@/lib/metadata/refresh";
 import type { MetadataDetails } from "@/lib/metadata/types";
 import { obraFromDoc } from "@/lib/obras";
 import type { Obra, ObraType } from "@/lib/types";
@@ -78,30 +78,15 @@ function SanidadAuthed() {
 			const { details } = (await response.json()) as {
 				details: MetadataDetails;
 			};
-			const nextMetadata = {
-				...(obra.metadata ?? {}),
-				...(buildMetadataPayload(details, {
-					initializeNotificationBaseline: false,
-					previousMetadata: obra.metadata,
-				}) ?? {}),
-			};
-			await updateObra({
-				id: obra.id as never,
-				patch: {
-					title: details.title ?? obra.originalTitle ?? obra.title,
-					creator: details.creator ?? obra.originalCreator,
-					year: details.year ?? obra.originalYear,
-					coverUrl: details.coverUrl ?? obra.originalCoverUrl,
-					metadata: nextMetadata,
-				},
-			});
+			const patch = buildMetadataRefreshPatch(obra, details);
+			await updateObra({ id: obra.id as never, patch });
 			const updatedObra = {
 				...obra,
-				originalTitle: details.title ?? obra.originalTitle,
-				originalCreator: details.creator ?? obra.originalCreator,
-				originalYear: details.year ?? obra.originalYear,
-				originalCoverUrl: details.coverUrl ?? obra.originalCoverUrl,
-				metadata: nextMetadata,
+				originalTitle: patch.title,
+				originalCreator: patch.creator,
+				originalYear: patch.year,
+				originalCoverUrl: patch.coverUrl,
+				metadata: patch.metadata,
 			};
 			if (getMetadataHealth(updatedObra).missing.length === 0) {
 				setSelected((current) => current.filter((id) => id !== obra.id));

@@ -1,10 +1,13 @@
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useState } from "react";
 import { isMetadataFinished } from "@/lib/metadata/format";
-import { buildMetadataPayload } from "@/lib/metadata/payload";
+import {
+	buildMetadataRefreshPatch,
+	mergeProviderProgress,
+} from "@/lib/metadata/refresh";
 import type { MetadataDetails } from "@/lib/metadata/types";
 import { clampProgressCurrent } from "@/lib/progress";
-import { mergeSeasons, totalEpisodesForSeasons } from "@/lib/season-progress";
+import { totalEpisodesForSeasons } from "@/lib/season-progress";
 import type { Obra, ObraSeason, ObraStatus } from "@/lib/types";
 import { normalizeReadingUrl } from "@/lib/url";
 import type { ObraAutoSave } from "./obra-edit-autosave";
@@ -194,45 +197,21 @@ export function useObraEditSession(obra: Obra, autoSave: ObraAutoSave) {
 
 			const payload = await response.json();
 			const details = payload.details as MetadataDetails;
-			const seasons = mergeSeasons(
-				values.progressSeasons,
-				details.seasonDetails ?? [],
-			);
-			const seasonTotal = totalEpisodesForSeasons(seasons);
-			const providerTotal =
-				typeof details.episodes === "number" ? details.episodes : 0;
-			const nextTotal = Math.max(
-				seasonTotal,
-				providerTotal,
-				values.progressTotal,
-			);
 			const nextValues = {
 				...values,
-				progressCurrent: values.progressCurrent,
-				progressTotal: nextTotal,
-				progressSeasons: seasons.length > 0 ? seasons : values.progressSeasons,
+				...mergeProviderProgress(values, details),
 			};
-			const metadata = {
-				...(obra.metadata ?? {}),
-				...(buildMetadataPayload(details, {
-					initializeNotificationBaseline: false,
-					previousMetadata: obra.metadata,
-				}) ?? {}),
-			};
+			const seasons = nextValues.progressSeasons;
 			const patch = {
-				title: details.title ?? obra.originalTitle ?? obra.title,
-				creator: details.creator ?? obra.originalCreator,
-				year: details.year ?? obra.originalYear,
-				coverUrl: details.coverUrl ?? obra.originalCoverUrl,
-				metadata,
-				...(obra.type !== "movie" ? buildProgressPatch(nextValues, obra) : {}),
+				...buildMetadataRefreshPatch(obra, details),
+				...buildProgressPatch(nextValues, obra),
 			};
 			const saved = await commitPatch(patch);
 			if (!saved) return;
 			setValues(nextValues);
 			setMetadataRefreshMessage(
 				seasons.length > 0
-					? `Información actualizada: ${seasons.length} temporadas y ${seasonTotal} episodios.`
+					? `Información actualizada: ${seasons.length} temporadas y ${totalEpisodesForSeasons(seasons)} episodios.`
 					: "Información actualizada; el proveedor no entregó el detalle de temporadas.",
 			);
 		} catch (error) {

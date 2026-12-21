@@ -1,6 +1,4 @@
-import { api as convexApi } from "@convex/_generated/api";
 import { createFileRoute } from "@tanstack/react-router";
-import { mapWithConcurrency } from "@/lib/async";
 import {
 	createConvexServerClient,
 	isForbiddenIntegrationError,
@@ -9,7 +7,7 @@ import {
 	requireReadingIntegrationOwner,
 } from "@/lib/server/convex";
 import { json, jsonError } from "@/lib/server/http";
-import { listIdeaFiles } from "@/lib/server/idea-files";
+import { syncIdeas } from "@/lib/server/idea-sync";
 
 export const Route = createFileRoute("/api/ideas/sync")({
 	server: {
@@ -40,14 +38,9 @@ export const Route = createFileRoute("/api/ideas/sync")({
 				if (!token) return jsonError("No autorizado.", 401);
 
 				try {
-					const files = await listIdeaFiles(vaultPath);
 					const client = createConvexServerClient();
 					client.setAuth(token);
-					await mapWithConcurrency(files, 1, async (idea) => {
-						const { content: _content, ...ideaIndex } = idea;
-						await client.mutation(convexApi.ideas.upsert, { idea: ideaIndex });
-					});
-					return json({ syncedIdeas: files.length });
+					return json(await syncIdeas(client, vaultPath));
 				} catch (error) {
 					return jsonError(
 						error instanceof Error
