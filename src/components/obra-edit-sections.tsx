@@ -1,4 +1,5 @@
 import { ExternalLink, Minus, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -456,51 +457,36 @@ export function ObraPersonalSection({
 						className="rounded-none border-border bg-background focus-visible:ring-primary"
 					/>
 				</div>
-				<div className="flex flex-col gap-2">
-					<Label>{obra.type === "movie" ? "Fecha" : "Fecha de inicio"}</Label>
-					<Input
-						type="date"
-						value={obra.type === "movie" ? values.finishedAt : values.startedAt}
-						onChange={(event) => {
-							const nextValues =
-								obra.type === "movie"
-									? {
-											...values,
-											startedAt: event.target.value,
-											finishedAt: event.target.value,
-										}
-									: { ...values, startedAt: event.target.value };
+				<DateField
+					label={obra.type === "movie" ? "Fecha" : "Fecha de inicio"}
+					value={obra.type === "movie" ? values.finishedAt : values.startedAt}
+					onChange={(value) => {
+						const nextValues =
+							obra.type === "movie"
+								? { ...values, startedAt: value, finishedAt: value }
+								: { ...values, startedAt: value };
+						updateValues(
+							nextValues,
+							buildPersonalPatch(nextValues, obra),
+							obra.type === "movie" ? "movieDate" : "startedAt",
+							300,
+						);
+					}}
+				/>
+				{obra.type !== "movie" && (
+					<DateField
+						label="Fecha de término"
+						value={values.finishedAt}
+						onChange={(value) => {
+							const nextValues = { ...values, finishedAt: value };
 							updateValues(
 								nextValues,
 								buildPersonalPatch(nextValues, obra),
-								obra.type === "movie" ? "movieDate" : "startedAt",
+								"finishedAt",
 								300,
 							);
 						}}
-						className="rounded-none border-border bg-background focus-visible:ring-primary"
 					/>
-				</div>
-				{obra.type !== "movie" && (
-					<div className="flex flex-col gap-2">
-						<Label>Fecha de término</Label>
-						<Input
-							type="date"
-							value={values.finishedAt}
-							onChange={(event) => {
-								const nextValues = {
-									...values,
-									finishedAt: event.target.value,
-								};
-								updateValues(
-									nextValues,
-									buildPersonalPatch(nextValues, obra),
-									"finishedAt",
-									300,
-								);
-							}}
-							className="rounded-none border-border bg-background focus-visible:ring-primary"
-						/>
-					</div>
 				)}
 			</div>
 		</section>

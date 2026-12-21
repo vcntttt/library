@@ -1,5 +1,6 @@
 import type { PopoverTriggerProps } from "@base-ui/react/popover";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
 	Popover,
@@ -15,10 +16,18 @@ interface DatePickerProps {
 	max: string;
 	onChange: (value: string) => void;
 	trigger: PopoverTriggerProps["render"];
+	clearable?: boolean;
 }
 
-// Calendario que se abre desde `trigger` y se cierra al elegir. `value` y `max` usan `YYYY-MM-DD`.
-export function DatePicker({ value, max, onChange, trigger }: DatePickerProps) {
+// Calendario que se abre desde `trigger` y se cierra al elegir. `value` y `max` usan `YYYY-MM-DD`;
+// con `clearable`, una fecha elegida se puede quitar y `onChange` recibe un texto vacío.
+export function DatePicker({
+	value,
+	max,
+	onChange,
+	trigger,
+	clearable = false,
+}: DatePickerProps) {
 	const [open, setOpen] = useState(false);
 	const selected = toLocalDate(value);
 	const lastDay = toLocalDate(max) ?? new Date();
@@ -42,6 +51,19 @@ export function DatePicker({ value, max, onChange, trigger }: DatePickerProps) {
 					endMonth={lastDay}
 					disabled={{ after: lastDay }}
 				/>
+				{clearable && value && (
+					<Button
+						type="button"
+						variant="ghost"
+						onClick={() => {
+							onChange("");
+							setOpen(false);
+						}}
+						className="mt-2 w-full"
+					>
+						Quitar fecha
+					</Button>
+				)}
 			</PopoverContent>
 		</Popover>
 	);
