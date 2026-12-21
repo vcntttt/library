@@ -27,13 +27,13 @@ export default function Header() {
 					</h1>
 				</Link>
 
-				<nav className="order-last flex w-full flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-6 lg:order-none lg:w-auto">
+				<nav className="order-last flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-6 lg:order-none lg:w-auto">
 					{navItems.map((item) => (
 						<Link
 							key={item.to}
 							to={item.to}
 							className={cn(
-								"text-sm tracking-wide transition-colors pb-1 border-b-2",
+								"text-sm transition-colors sm:tracking-wide pb-1 border-b-2",
 								item.isActive(pathname)
 									? "border-primary text-foreground"
 									: "border-transparent text-muted-foreground hover:text-foreground",

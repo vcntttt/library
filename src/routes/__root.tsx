@@ -1,4 +1,6 @@
 import { ConvexAuthProvider } from "@convex-dev/auth/react";
+import interUrl from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import literataUrl from "@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url";
 import {
 	createRootRoute,
 	HeadContent,
@@ -41,6 +43,14 @@ export const Route = createRootRoute({
 				type: "image/png",
 				href: "/logo.png",
 			},
+			// Se piden antes que el CSS para que el texto no cambie de letra al cargar.
+			...[interUrl, literataUrl].map((href) => ({
+				rel: "preload",
+				as: "font",
+				type: "font/woff2",
+				crossOrigin: "anonymous" as const,
+				href,
+			})),
 			{
 				rel: "stylesheet",
 				href: appCss,
