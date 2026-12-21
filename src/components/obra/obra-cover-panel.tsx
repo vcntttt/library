@@ -41,7 +41,7 @@ export function ObraCoverPanel({
 			</div>
 			{showProgress && (
 				<div className="space-y-2">
-					<div className="flex justify-between text-[0.65rem] uppercase tracking-[0.2em] text-muted-foreground">
+					<div className="flex justify-between text-xs uppercase tracking-[0.2em] text-muted-foreground">
 						<span>Progreso</span>
 						<span>
 							{formatProgressValue(progressCurrent, obra)} /{" "}
@@ -69,7 +69,7 @@ export function ObraCoverPanel({
 			{hasIntegratedProgress && (
 				<div className="space-y-2 border border-primary/30 bg-primary/5 p-4">
 					<div className="flex items-baseline justify-between gap-3">
-						<p className="text-[0.65rem] uppercase tracking-[0.2em] text-primary">
+						<p className="text-xs uppercase tracking-[0.2em] text-primary">
 							Progreso KOReader
 						</p>
 						<strong className="font-serif text-2xl">

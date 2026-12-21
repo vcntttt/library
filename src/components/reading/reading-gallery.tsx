@@ -100,7 +100,7 @@ export function ReadingGallery() {
 				</span>
 			</div>
 
-			<div className="grid gap-3 border border-border bg-card p-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
+			<div className="grid grid-cols-1 gap-3 border border-border bg-card p-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
 				<Input
 					value={searchQuery}
 					onChange={(event) => setSearchQuery(event.target.value)}

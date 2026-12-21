@@ -13,7 +13,7 @@
     --card-foreground: #1A1A1A;
     --popover: #FAF8F4;
     --popover-foreground: #1A1A1A;
-    --primary: #B85C38;
+    --primary: #9A4829;
     --primary-foreground: #FAF8F4;
     --secondary: #EDE9E1;
     --secondary-foreground: #1A1A1A;
@@ -24,8 +24,8 @@
     --destructive: #9A3B2E;
     --border: #D6D0C7;
     --input: #D6D0C7;
-    --ring: #B85C38;
-    --chart-1: #B85C38;
+    --ring: #9A4829;
+    --chart-1: #9A4829;
     --chart-2: #3A5A40;
     --chart-3: #4A4E69;
     --chart-4: #BC6C25;
@@ -33,12 +33,12 @@
     --radius: 0.25rem;
     --sidebar: #FAF8F4;
     --sidebar-foreground: #1A1A1A;
-    --sidebar-primary: #B85C38;
+    --sidebar-primary: #9A4829;
     --sidebar-primary-foreground: #FAF8F4;
     --sidebar-accent: #EDE9E1;
     --sidebar-accent-foreground: #1A1A1A;
     --sidebar-border: #D6D0C7;
-    --sidebar-ring: #B85C38;
+    --sidebar-ring: #9A4829;
 }
 
 .dark {
@@ -73,6 +73,12 @@
     --sidebar-accent-foreground: #F5F2EB;
     --sidebar-border: #4A4A4A;
     --sidebar-ring: #D4845E;
+}
+
+/* Los textos chicos son de lectura, no decoración: 14,6 px y 16,9 px con la raíz de 18 px. */
+@theme {
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
 }
 
 @theme inline {
@@ -130,6 +136,8 @@
     }
   html {
     @apply font-sans;
+    /* Todo se mide en rem: agranda texto, controles y espacios en la misma proporción. */
+    font-size: 112.5%;
     }
 
 	@media (prefers-reduced-motion: reduce) {

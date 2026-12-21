@@ -5,12 +5,12 @@ import { cn } from "@/lib/utils";
 import { TypeIcons } from "./icon-maps";
 
 const typeColors: Record<ObraType, string> = {
-	book: "border-emerald-700/40 text-emerald-700 dark:text-emerald-200",
+	book: "border-emerald-700/40 text-emerald-800 dark:text-emerald-200",
 	movie: "border-slate-700/40 text-slate-700 dark:text-slate-200",
-	series: "border-amber-700/40 text-amber-700 dark:text-amber-200",
+	series: "border-amber-700/40 text-amber-800 dark:text-amber-200",
 	anime: "border-destructive/30 text-destructive",
 	manga: "border-primary/30 text-primary",
-	manhwa: "border-sky-500/30 text-sky-500",
+	manhwa: "border-sky-500/30 text-sky-700 dark:text-sky-300",
 };
 
 const typeLabels: Record<ObraType, string> = {

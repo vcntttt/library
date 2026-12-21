@@ -189,7 +189,7 @@ function MetadataResult({
 						{[result.creator, result.year].filter(Boolean).join(" • ")}
 					</p>
 				)}
-				<p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">
+				<p className="text-xs uppercase tracking-wider text-muted-foreground mt-0.5">
 					{result.source}
 				</p>
 			</div>

@@ -84,7 +84,7 @@ export function UserMenu() {
 						/>
 					}
 				>
-					<span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-border/50 bg-muted/40 text-[0.65rem] font-semibold text-muted-foreground">
+					<span className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-border/50 bg-muted/40 text-xs font-semibold text-muted-foreground">
 						{user?.image ? (
 							<img
 								src={user.image}
