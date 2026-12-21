@@ -137,3 +137,51 @@ it("si falla la creación muestra el error y permite reintentar", async () => {
 		await screen.findByRole("heading", { name: "Dune quedó terminada" }),
 	).toBeTruthy();
 });
+
+it("una obra que ya estaba pendiente cambia de estado en vez de duplicarse", async () => {
+	library.existing = {
+		id: "obra-9",
+		title: "Dune",
+		type: "movie",
+		status: "backlog",
+		review: "La espero",
+		tags: ["sci-fi"],
+		quotes: [],
+		createdAt: 1,
+		updatedAt: 1,
+	};
+	vi.stubGlobal(
+		"fetch",
+		vi.fn(async () =>
+			Response.json({
+				results: [{ source: "tmdb", id: "438631", title: "Dune", year: 2021 }],
+				details: { source: "tmdb", id: "438631", title: "Dune", year: 2021 },
+			}),
+		),
+	);
+	await openMovieSearch();
+	fireEvent.change(screen.getByRole("textbox"), { target: { value: "Dune" } });
+	fireEvent.click(await screen.findByRole("button", { name: /Dune/ }));
+
+	const current = await screen.findByRole("button", { name: /^Quiero verla/ });
+	expect(current.hasAttribute("disabled")).toBe(true);
+	fireEvent.click(screen.getByRole("button", { name: /^Ya la vi/ }));
+	fireEvent.click(await screen.findByRole("button", { name: "Deshacer" }));
+
+	await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+	expect(update.mock.calls[0][0]).toEqual({
+		id: "obra-9",
+		patch: { status: "finished" },
+	});
+	expect(update.mock.calls[1][0]).toMatchObject({
+		id: "obra-9",
+		patch: {
+			status: "backlog",
+			finishedAt: null,
+			review: "La espero",
+			tags: ["sci-fi"],
+		},
+	});
+	expect(create).not.toHaveBeenCalled();
+	expect(remove).not.toHaveBeenCalled();
+});

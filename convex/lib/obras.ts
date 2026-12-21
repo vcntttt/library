@@ -124,6 +124,34 @@ export function resolveWatchedAt({
 	);
 }
 
+interface ObraIdentity {
+	title: string;
+	year?: number;
+	external?: ExternalReference;
+}
+
+function normalizeTitle(title: string) {
+	return title
+		.normalize("NFD")
+		.replace(/\p{Diacritic}/gu, "")
+		.replace(/\s+/g, " ")
+		.trim()
+		.toLowerCase();
+}
+
+// Dentro de un mismo tipo, dos fichas son la misma obra si comparten el id de su proveedor.
+// Si vienen de proveedores distintos, o una se escribió a mano, deciden el título y el año.
+export function isSameObra(a: ObraIdentity, b: ObraIdentity) {
+	if (a.external && a.external.source === b.external?.source) {
+		return a.external.id === b.external.id;
+	}
+	return (
+		a.year != null &&
+		a.year === b.year &&
+		normalizeTitle(a.title) === normalizeTitle(b.title)
+	);
+}
+
 export function normalizeTags(tags: string[] | null | undefined) {
 	if (!tags) return [];
 	return Array.from(

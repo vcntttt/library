@@ -6,6 +6,7 @@ import {
 	datesForStatusChange,
 	effectiveString,
 	effectiveYear,
+	isSameObra,
 	normalizeCustomString,
 	normalizeTags,
 	resolveWatchedAt,
@@ -18,6 +19,31 @@ import {
 	syncMangaProgressTotal,
 	syncProgressTotal,
 } from "./obras";
+
+describe("isSameObra", () => {
+	const dune = {
+		title: "Dune",
+		year: 2021,
+		external: { source: "tmdb" as const, id: "438631" },
+	};
+
+	it("reconoce la obra por el id de su proveedor aunque cambie el título", () => {
+		expect(isSameObra(dune, { ...dune, title: "Duna", year: 2020 })).toBe(true);
+	});
+
+	it("distingue dos obras del mismo proveedor con igual título y año", () => {
+		const other = { ...dune, external: { source: "tmdb" as const, id: "1" } };
+		expect(isSameObra(dune, other)).toBe(false);
+	});
+
+	it("sin proveedor en común compara título y año", () => {
+		expect(
+			isSameObra({ title: "Cómo", year: 2021 }, { title: " COMO ", year: 2021 }),
+		).toBe(true);
+		expect(isSameObra(dune, { title: "Dune", year: 1984 })).toBe(false);
+		expect(isSameObra({ title: "Dune" }, { title: "Dune" })).toBe(false);
+	});
+});
 
 describe("fechas de seguimiento", () => {
 	const now = 1_800_000_000_000;

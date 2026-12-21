@@ -14,6 +14,7 @@ import {
 	datesForStatusChange,
 	effectiveString,
 	effectiveYear,
+	isSameObra,
 	normalizeCustomString,
 	normalizeOptionalString,
 	normalizeTags,
@@ -28,10 +29,12 @@ import {
 	sanitizeQuotes,
 	shouldReopenFinishedProgress,
 	syncProgressTotal,
+	type ObraType,
 	type UpdateObraPatch,
 } from "./lib/obras";
 import {
 	createObraFields,
+	externalReferenceValidator,
 	obraStatusValidator,
 	obraTypeValidator,
 	updateObraPatchValidator,
@@ -92,6 +95,23 @@ export const get = query({
 	},
 });
 
+// La obra que ya está en la biblioteca y corresponde a un resultado de búsqueda, o `null`.
+export const findExisting = query({
+	args: {
+		type: obraTypeValidator,
+		title: v.string(),
+		year: v.optional(v.number()),
+		external: v.optional(externalReferenceValidator),
+	},
+	handler: async (ctx, input) => {
+		const userId = await requireUserId(ctx);
+		const row = await findSameObra(ctx, userId, input);
+		return row
+			? toObra(row, await listQuotesForObra(ctx, userId, row._id))
+			: null;
+	},
+});
+
 export const create = mutation({
 	args: createObraFields,
 	handler: async (ctx, rawInput) => {
@@ -101,6 +121,17 @@ export const create = mutation({
 		let progress = sanitizeProgress(input.progress);
 		const progressSeasons = sanitizeProgressSeasons(input.progressSeasons);
 		const external = sanitizeExternal(input.external);
+		const existing = await findSameObra(ctx, userId, {
+			type: input.type,
+			title: input.title,
+			year: input.year,
+			external,
+		});
+		if (existing) {
+			throw new Error(
+				`«${existing.customTitle ?? existing.title}» ya está en tu biblioteca.`,
+			);
+		}
 		const metadata = sanitizeMetadata(input.metadata, input.type);
 		const knownTotal = syncProgressTotal(
 			progress?.total,
@@ -227,9 +258,12 @@ export const update = mutation({
 		) {
 			delete patch.review;
 		}
-		for (const key of ["startedAt", "finishedAt"] as const) {
-			if (hasOwn(patch, key) && patch[key] == null && existing[key] == null) {
-				delete patch[key];
+		// Al cambiar de estado, una fecha vacía sí dice algo: no se recuerda y no debe completarse sola.
+		if (patch.status == null || patch.status === existing.status) {
+			for (const key of ["startedAt", "finishedAt"] as const) {
+				if (hasOwn(patch, key) && patch[key] == null && existing[key] == null) {
+					delete patch[key];
+				}
 			}
 		}
 
@@ -677,6 +711,30 @@ async function replaceQuotesForObra(
 				createdAt: id ? (createdAtById.get(id) ?? now) : now,
 				updatedAt: now,
 			});
+		}),
+	);
+}
+
+async function findSameObra(
+	ctx: QueryCtx | MutationCtx,
+	userId: Id<"users">,
+	{ type, ...identity }: Parameters<typeof isSameObra>[0] & { type: ObraType },
+) {
+	const rows = await ctx.db
+		.query("obras")
+		.withIndex("by_user_type_updatedAt", (q) =>
+			q.eq("userId", userId).eq("type", type),
+		)
+		.order("desc")
+		.collect();
+	return rows.find((row) =>
+		isSameObra(identity, {
+			title: row.title,
+			year: row.year,
+			external:
+				row.externalSource && row.externalId
+					? { source: row.externalSource, id: row.externalId }
+					: undefined,
 		}),
 	);
 }

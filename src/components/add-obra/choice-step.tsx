@@ -74,22 +74,25 @@ function getChoices(type: ObraType) {
 
 interface ChoiceStepProps {
 	source: ObraSource;
+	/** El estado que ya tiene, si la obra está en la biblioteca. */
+	currentStatus?: ObraStatus;
 	draft: ObraDraft;
 	onDraftChange: (patch: Partial<ObraDraft>) => void;
 	isLoadingDetails: boolean;
-	isCreating: boolean;
+	isBusy: boolean;
 	error: string | null;
 	onChoose: (status: ObraStatus) => void;
 	onBack: () => void;
 }
 
-// Elegir el estado agrega la obra. Las teclas 1, 2 y 3 eligen las opciones principales.
+// Elegir el estado agrega la obra, o mueve la que ya estaba. Las teclas 1, 2 y 3 eligen las opciones principales.
 export function ChoiceStep({
 	source,
+	currentStatus,
 	draft,
 	onDraftChange,
 	isLoadingDetails,
-	isCreating,
+	isBusy,
 	error,
 	onChoose,
 	onBack,
@@ -98,7 +101,7 @@ export function ChoiceStep({
 	const values = resolveDraft(source, draft);
 	const [isCorrecting, setIsCorrecting] = useState(!selected);
 	const choices = getChoices(type);
-	const isDisabled = isCreating || !values.title.trim();
+	const isDisabled = isBusy || !values.title.trim();
 
 	const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
 		if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -109,7 +112,7 @@ export function ChoiceStep({
 			return;
 		}
 		const choice = choices[Number(event.key) - 1];
-		if (!choice || isDisabled) return;
+		if (!choice || isDisabled || choice.status === currentStatus) return;
 		event.preventDefault();
 		onChoose(choice.status);
 	});
@@ -127,7 +130,7 @@ export function ChoiceStep({
 				type="button"
 				variant="ghost"
 				onClick={onBack}
-				disabled={isCreating}
+				disabled={isBusy}
 				className="-ml-2 mb-3 text-muted-foreground"
 			>
 				<ArrowLeft />
@@ -155,11 +158,13 @@ export function ChoiceStep({
 						source={source}
 						values={values}
 						isLoading={isLoadingDetails}
-						onFormatChange={(format) =>
-							onDraftChange({ format, total: undefined })
+						onFormatChange={
+							currentStatus
+								? undefined
+								: (format) => onDraftChange({ format, total: undefined })
 						}
 					/>
-					{!isCorrecting && (
+					{!isCorrecting && !currentStatus && (
 						<Button
 							type="button"
 							variant="link"
@@ -172,7 +177,7 @@ export function ChoiceStep({
 				</div>
 			</div>
 
-			{isCorrecting && (
+			{isCorrecting && !currentStatus && (
 				<CorrectionFields
 					type={type}
 					values={values}
@@ -180,12 +185,20 @@ export function ChoiceStep({
 				/>
 			)}
 
+			{currentStatus && (
+				<p className="mt-5 text-pretty">
+					Ya {matchGender(type, "lo", "la")} tienes en tu biblioteca como «
+					{getStatusLabel(currentStatus, type)}». Elige otro estado para{" "}
+					{matchGender(type, "cambiarlo", "cambiarla")}.
+				</p>
+			)}
+
 			<div className="mt-5 grid gap-2">
 				{choices.map(({ status, icon: Icon, label, hint }, index) => (
 					<button
 						key={status}
 						type="button"
-						disabled={isDisabled}
+						disabled={isDisabled || status === currentStatus}
 						aria-keyshortcuts={String(index + 1)}
 						onClick={() => onChoose(status)}
 						className="flex items-center gap-3 rounded-lg bg-card p-3 pr-4 text-left outline-none transition-[background-color,scale] duration-100 ease-out hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none"
@@ -198,7 +211,7 @@ export function ChoiceStep({
 								{label}
 							</span>
 							<span className="block text-sm text-muted-foreground">
-								{hint}
+								{status === currentStatus ? "Así está ahora" : hint}
 							</span>
 						</span>
 						<span
@@ -228,20 +241,22 @@ export function ChoiceStep({
 						<ChevronDown />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="center">
-						{otherStatuses.map((status) => (
-							<DropdownMenuItem
-								key={status}
-								onClick={() => onChoose(status)}
-								className="py-2"
-							>
-								{getStatusLabel(status, type)}
-							</DropdownMenuItem>
-						))}
+						{otherStatuses.map((status) =>
+							status === currentStatus ? null : (
+								<DropdownMenuItem
+									key={status}
+									onClick={() => onChoose(status)}
+									className="py-2"
+								>
+									{getStatusLabel(status, type)}
+								</DropdownMenuItem>
+							),
+						)}
 					</DropdownMenuContent>
 				</DropdownMenu>
 			</div>
 
-			<output className="sr-only">{isCreating ? "Guardando…" : ""}</output>
+			<output className="sr-only">{isBusy ? "Cargando…" : ""}</output>
 			{error && (
 				<p role="alert" className="mt-2 text-sm text-destructive">
 					{error}
@@ -286,12 +301,13 @@ function ObraFacts({
 	source: ObraSource;
 	values: DraftValues;
 	isLoading: boolean;
-	onFormatChange: (format: ObraFormat) => void;
+	/** Ausente cuando el formato no se puede elegir. */
+	onFormatChange?: (format: ObraFormat) => void;
 }) {
 	const facts = getFacts(source, values);
 	return (
 		<div className="flex flex-wrap items-center gap-x-3.5 text-sm text-muted-foreground">
-			{values.format && (
+			{values.format && onFormatChange && (
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						aria-label={`Formato: ${formatLabels[values.format]}`}
