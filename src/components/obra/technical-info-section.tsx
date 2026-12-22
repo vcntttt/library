@@ -31,7 +31,7 @@ export function TechnicalInfoSection({
 					}
 				>
 					{items.map((item) => (
-						<div key={item.label} className="text-sm">
+						<div key={item.label} className="min-w-0 text-sm wrap-anywhere">
 							<span className="text-muted-foreground">{item.label}:</span>{" "}
 							<span className="text-card-foreground">{item.value}</span>
 						</div>

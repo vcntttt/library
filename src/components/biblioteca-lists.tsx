@@ -109,7 +109,7 @@ export function BibliotecaDesktopList({
 							</button>
 						</TableHead>
 						{visibleColumns.type && (
-							<TableHead className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+							<TableHead className="hidden text-xs uppercase tracking-[0.12em] text-muted-foreground lg:table-cell">
 								<button
 									type="button"
 									className="inline-flex items-center gap-1 text-left transition-colors hover:text-foreground"
@@ -133,7 +133,7 @@ export function BibliotecaDesktopList({
 							</TableHead>
 						)}
 						{visibleColumns.reading && (
-							<TableHead className="text-right text-xs uppercase tracking-[0.12em] text-muted-foreground">
+							<TableHead className="hidden text-right text-xs uppercase tracking-[0.12em] text-muted-foreground lg:table-cell">
 								Leer
 							</TableHead>
 						)}
@@ -156,7 +156,7 @@ export function BibliotecaDesktopList({
 									</div>
 								</TableCell>
 								{visibleColumns.type && (
-									<TableCell>
+									<TableCell className="hidden lg:table-cell">
 										<Skeleton className="h-5 w-20 rounded-none" />
 									</TableCell>
 								)}
@@ -169,7 +169,7 @@ export function BibliotecaDesktopList({
 									</TableCell>
 								)}
 								{visibleColumns.reading && (
-									<TableCell className="text-right">
+									<TableCell className="hidden text-right lg:table-cell">
 										<Skeleton className="ml-auto h-8 w-20 rounded-none" />
 									</TableCell>
 								)}
@@ -222,10 +222,11 @@ function BibliotecaRow({
 	return (
 		<ObraContextMenu obra={obra}>
 			<TableRow className="group transition-colors hover:bg-muted/50">
-				<TableCell>
+				{/* `max-w-0` deja que la columna ceda ancho y que `truncate` recorte en vez de empujar la tabla. */}
+				<TableCell className="w-full max-w-0">
 					<div className="flex items-center gap-3">
 						{obra.coverUrl && (
-							<div className="h-12 w-8 overflow-hidden bg-background">
+							<div className="h-12 w-8 shrink-0 overflow-hidden bg-background">
 								<img
 									src={obra.coverUrl}
 									alt={`Portada de ${obra.title}`}
@@ -258,7 +259,7 @@ function BibliotecaRow({
 					</div>
 				</TableCell>
 				{visibleColumns.type && (
-					<TableCell>
+					<TableCell className="hidden lg:table-cell">
 						<TypeBadge type={obra.type} format={obra.format} showIcon={false} />
 					</TableCell>
 				)}
@@ -272,7 +273,7 @@ function BibliotecaRow({
 					</TableCell>
 				)}
 				{visibleColumns.reading && (
-					<TableCell className="text-right">
+					<TableCell className="hidden text-right lg:table-cell">
 						{readingUrl ? (
 							<a
 								href={readingUrl}

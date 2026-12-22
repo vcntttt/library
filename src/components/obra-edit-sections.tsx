@@ -49,7 +49,7 @@ export function ObraIdentitySection({
 >) {
 	return (
 		<section className="flex flex-col gap-4 border border-border bg-card p-5">
-			<div className="flex items-center justify-between gap-3">
+			<div className="flex flex-wrap items-center justify-between gap-3">
 				<p className="text-sm font-medium">Información básica</p>
 				{obra.external && (
 					<Button

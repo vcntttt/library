@@ -43,7 +43,7 @@ export function ObraHeroInfo({
 				)}
 			</div>
 			<div className="space-y-3">
-				<h1 className="font-serif text-5xl leading-[1.05] tracking-tight md:text-6xl">
+				<h1 className="font-serif text-4xl leading-[1.05] tracking-tight break-words sm:text-5xl md:text-6xl">
 					{obra.title}
 				</h1>
 				{obra.creator && (

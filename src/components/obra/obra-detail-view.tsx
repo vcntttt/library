@@ -27,7 +27,7 @@ export function ObraDetailView({
 		obra.tags.length > 0;
 
 	return (
-		<div className="grid gap-10 lg:grid-cols-[320px_1fr]">
+		<div className="grid grid-cols-1 gap-10 lg:grid-cols-[320px_minmax(0,1fr)]">
 			<ObraCoverPanel
 				obra={obra}
 				progressUnitLabel={progressUnitLabel}
@@ -35,7 +35,7 @@ export function ObraDetailView({
 					shouldKeepTechnicalWithCover ? technicalItems : undefined
 				}
 			/>
-			<div className="space-y-10">
+			<div className="min-w-0 space-y-10">
 				<ObraHeroInfo
 					obra={obra}
 					showOngoingBadge={showOngoingBadge}

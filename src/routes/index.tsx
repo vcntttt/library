@@ -136,19 +136,19 @@ function DashboardAuthed() {
 
 					<div className="grid grid-cols-3 gap-3 sm:gap-8">
 						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
+							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
 								Pendientes
 							</p>
 							<p className="font-serif text-3xl mt-1">{backlog.length}</p>
 						</div>
 						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
+							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
 								Terminadas
 							</p>
 							<p className="font-serif text-3xl mt-1">{finished.length}</p>
 						</div>
 						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs uppercase tracking-wide text-muted-foreground sm:tracking-[0.16em]">
+							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
 								Pausadas
 							</p>
 							<p className="font-serif text-3xl mt-1">{paused.length}</p>
