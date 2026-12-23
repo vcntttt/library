@@ -28,6 +28,8 @@ export interface ReadingProgressSnapshot {
 	sourceTimestamp?: number;
 	locator?: string;
 	completionStatus?: "complete" | "in-progress";
+	// Día en que la persona lo marcó terminado, «AAAA-MM-DD».
+	completedOn?: string;
 }
 
 export interface ReadingAnnotationSnapshot {
@@ -108,6 +110,9 @@ function parseKoreaderMetadata(
 			deviceLabel: "KOReader",
 			completionStatus,
 		};
+		if (completionStatus === "complete") {
+			assignString(snapshot, "completedOn", summary?.modified);
+		}
 		assignString(snapshot, "filePath", root.doc_path);
 		assignNumber(snapshot, "percent", percent);
 		assignNumber(snapshot, "totalPages", root.doc_pages);

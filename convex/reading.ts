@@ -16,6 +16,7 @@ import {
 	readingDocumentInputValidator,
 } from "./lib/validators";
 import { decideObraProgressPatch } from "./lib/readingProjection";
+import { readingDates } from "../src/lib/reading/dates";
 import { findObraMatch } from "../src/lib/reading/matching";
 import {
 	buildAnnotationIdentity,
@@ -56,14 +57,21 @@ export const listDocuments = query({
 		const [rows, obras] = await Promise.all([documentsQuery, obrasQuery]);
 		return Promise.all(
 			rows.map(async (document) => {
-				const sources = await ctx.db
-					.query("readingSources")
-					.withIndex("by_document_updatedAt", (q) =>
-						q.eq("documentId", document._id),
-					)
-					.order("desc")
-					.collect();
-				return toDocumentView(document, sources, obras);
+				const [sources, { dates, selection }] = await Promise.all([
+					ctx.db
+						.query("readingSources")
+						.withIndex("by_document_updatedAt", (q) =>
+							q.eq("documentId", document._id),
+						)
+						.order("desc")
+						.collect(),
+					loadReading(ctx, document._id),
+				]);
+				return toDocumentView(document, sources, obras, {
+					...dates,
+					percent: selection.maxPercent ?? selection.currentPercent,
+					completed: selection.completionStatus === "complete",
+				});
 			}),
 		);
 	},
@@ -233,7 +241,9 @@ export const linkDocument = mutation({
 		}
 		const linkedDocument = await ctx.db.get(id);
 		if (linkedDocument?.obraId) {
-			await projectProgressForDocument(ctx, linkedDocument, Date.now());
+			await projectProgressForDocument(ctx, linkedDocument, Date.now(), {
+				linking: true,
+			});
 		}
 		return id;
 	},
@@ -264,7 +274,9 @@ export const autoLinkDocuments = mutation({
 			taken.add(obraId);
 			const now = Date.now();
 			await ctx.db.patch(document._id, { obraId, updatedAt: now });
-			await projectProgressForDocument(ctx, { ...document, obraId }, now);
+			await projectProgressForDocument(ctx, { ...document, obraId }, now, {
+				linking: true,
+			});
 			linked += 1;
 		}
 		return { linked };
@@ -802,23 +814,51 @@ async function markSourceErrorsForUser(
 	return { marked };
 }
 
+// Lo que se sabe de la lectura de un documento: avance y fechas.
+async function loadReading(
+	ctx: QueryCtx,
+	documentId: Id<"readingDocuments">,
+) {
+	const [progressRows, annotations] = await Promise.all([
+		ctx.db
+			.query("readingProgress")
+			.withIndex("by_document_device", (q) => q.eq("documentId", documentId))
+			.collect(),
+		ctx.db
+			.query("readingAnnotations")
+			.withIndex("by_document_sourceKey", (q) =>
+				q.eq("documentId", documentId),
+			)
+			.collect(),
+	]);
+	const selection = selectCanonicalProgress(progressRows);
+	const dates = readingDates({
+		highlightedAt: annotations.map((annotation) => annotation.capturedAt),
+		completed: selection.completionStatus === "complete",
+		completedOn: progressRows
+			.map((row) => row.completedOn)
+			.filter((day) => day !== undefined)
+			.sort()
+			.at(-1),
+	});
+	return { selection, dates };
+}
+
 async function projectProgressForDocument(
 	ctx: MutationCtx,
 	document: Doc<"readingDocuments">,
 	now: number,
+	{ linking = false }: { linking?: boolean } = {},
 ) {
 	if (!document.obraId) return;
 	const obra = await ctx.db.get(document.obraId);
 	if (!obra || obra.userId !== document.userId) return;
-	const progressRows = await ctx.db
-		.query("readingProgress")
-		.withIndex("by_document_device", (q) => q.eq("documentId", document._id))
-		.collect();
-	const selection = selectCanonicalProgress(progressRows);
+	const { selection, dates } = await loadReading(ctx, document._id);
 	if (
 		selection.currentPercent === undefined &&
 		selection.maxPercent === undefined &&
-		selection.completionStatus === undefined
+		selection.completionStatus === undefined &&
+		!linking
 	) {
 		return;
 	}
@@ -831,6 +871,8 @@ async function projectProgressForDocument(
 		completionStatus: selection.completionStatus,
 		sourceTimestamp: selection.selected?.sourceTimestamp,
 		revision: selection.selected?.revision,
+		dates,
+		linking,
 		now,
 	});
 	await ctx.db.patch(obra._id, patch);
@@ -860,6 +902,12 @@ function toDocumentView(
 	document: Doc<"readingDocuments">,
 	sources: Doc<"readingSources">[],
 	obras: Doc<"obras">[],
+	reading?: {
+		startedAt?: number;
+		finishedAt?: number;
+		percent?: number;
+		completed: boolean;
+	},
 ) {
 	const match = document.obraId ? undefined : findObraMatch(document, obras);
 	const suggestion = match && { id: match._id, title: match.title };
@@ -877,6 +925,7 @@ function toDocumentView(
 		sidecarModifiedAt: document.sidecarModifiedAt,
 		obraId: document.obraId,
 		suggestion,
+		reading,
 		createdAt: document.createdAt,
 		updatedAt: document.updatedAt,
 		sources: sources.map(({ userId: _userId, ...source }) => source),

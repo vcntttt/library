@@ -199,3 +199,32 @@ describe("decideObraProgressPatch", () => {
 		expect(patch.reviewRequestedAt).toBeUndefined();
 	});
 });
+
+describe("decideObraProgressPatch con fechas de KOReader", () => {
+	const dates = { startedAt: 100, finishedAt: 200 };
+	const base = {
+		documentId: DOCUMENT_ID,
+		completionStatus: "complete" as const,
+		dates,
+		now: NOW,
+	};
+
+	it("fecha una obra terminada sin fechas solo al enlazarla", () => {
+		const obra = { status: "finished" as const };
+		expect(
+			decideObraProgressPatch({ ...base, obra, linking: true }),
+		).toMatchObject(dates);
+		expect(decideObraProgressPatch({ ...base, obra })).not.toHaveProperty(
+			"finishedAt",
+		);
+	});
+
+	it("no pisa las fechas que la persona ya puso", () => {
+		const patch = decideObraProgressPatch({
+			...base,
+			obra: { status: "finished", startedAt: 1, finishedAt: 2 },
+			linking: true,
+		});
+		expect(patch).toMatchObject({ startedAt: 1, finishedAt: 2 });
+	});
+});

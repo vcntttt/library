@@ -1,3 +1,4 @@
+import type { ReadingDates } from "../../src/lib/reading/dates";
 import { toEpochSeconds } from "../../src/lib/reading/reconciliation";
 import type { Doc, Id } from "../_generated/dataModel";
 
@@ -9,7 +10,12 @@ export interface ProjectionInput {
 		| "review"
 		| "readingCurrentPercent"
 		| "readingRereadSuggestedAt"
+		| "startedAt"
+		| "finishedAt"
 	>;
+	dates?: ReadingDates;
+	// Al enlazar se completan las fechas que la obra no tenga; después manda lo que diga la persona.
+	linking?: boolean;
 	documentId: Id<"readingDocuments">;
 	currentPercent?: number;
 	maxPercent?: number;
@@ -46,18 +52,28 @@ export function decideObraProgressPatch(
 		obra.status === "backlog"
 	) {
 		patch.status = "in-progress";
-		patch.startedAt ??= input.now;
+		patch.startedAt = obra.startedAt ?? input.dates?.startedAt ?? input.now;
 	}
 	if (input.completionStatus === "complete" && obra.status !== "finished") {
 		patch.status = "finished";
 		// KOReader puede informar segundos o milisegundos; la obra guarda milisegundos.
 		patch.finishedAt =
-			input.sourceTimestamp !== undefined
+			input.dates?.finishedAt ??
+			(input.sourceTimestamp !== undefined
 				? toEpochSeconds(input.sourceTimestamp) * 1000
-				: input.now;
+				: input.now);
 		if (!obra.reviewStatus && !obra.review) {
 			patch.reviewStatus = "pending";
 			patch.reviewRequestedAt = input.now;
+		}
+	}
+	if (input.linking && (patch.status ?? obra.status) !== "backlog") {
+		const startedAt = obra.startedAt ?? input.dates?.startedAt;
+		if (startedAt !== undefined) patch.startedAt = startedAt;
+		if ((patch.status ?? obra.status) === "finished") {
+			const finishedAt =
+				obra.finishedAt ?? patch.finishedAt ?? input.dates?.finishedAt;
+			if (finishedAt !== undefined) patch.finishedAt = finishedAt;
 		}
 	}
 	if (fellAfterFinish && !obra.readingRereadSuggestedAt) {

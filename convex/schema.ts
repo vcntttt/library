@@ -201,6 +201,7 @@ export default defineSchema({
 		completionStatus: v.optional(
 			v.union(v.literal("complete"), v.literal("in-progress")),
 		),
+		completedOn: v.optional(v.string()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})

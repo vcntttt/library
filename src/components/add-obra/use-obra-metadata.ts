@@ -1,26 +1,12 @@
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useEffect, useRef, useState } from "react";
+import { fetchMetadataDetails, searchMetadata } from "@/lib/metadata/client";
 import type {
 	MetadataDetails,
 	MetadataDirectUrlFallback,
 	MetadataSearchResult,
 } from "@/lib/metadata/types";
 import type { ObraType } from "@/lib/types";
-
-function isMetadataDirectUrlFallback(
-	value: unknown,
-): value is MetadataDirectUrlFallback {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"url" in value &&
-		typeof value.url === "string" &&
-		"label" in value &&
-		typeof value.label === "string" &&
-		"reason" in value &&
-		typeof value.reason === "string"
-	);
-}
 
 // Tope de espera por el detalle al agregar; pasado ese tiempo bastan los datos de la búsqueda.
 const DETAILS_WAIT_MS = 4000;
@@ -79,37 +65,11 @@ export function useObraMetadata({
 			setError(null);
 			setDirectUrlFallback(null);
 			try {
-				const response = await fetch(
-					`/api/metadata/search?type=${encodeURIComponent(activeType)}&q=${encodeURIComponent(trimmedQuery)}`,
-					{
-						headers: authToken
-							? { authorization: `Bearer ${authToken}` }
-							: undefined,
+				const { results: nextResults, directUrlFallback: fallback } =
+					await searchMetadata(activeType, trimmedQuery, {
+						token: authToken,
 						signal: controller.signal,
-					},
-				);
-				if (!response.ok) {
-					const payload = await response.json().catch(() => ({}));
-					console.error("[metadata/search] request failed", {
-						status: response.status,
-						statusText: response.statusText,
-						payload,
-						url: response.url,
 					});
-					const message =
-						payload && typeof payload.error === "string"
-							? payload.error
-							: "No se pudo buscar metadatos.";
-					throw new Error(message);
-				}
-
-				const payload = await response.json();
-				const nextResults = Array.isArray(payload?.results)
-					? (payload.results as MetadataSearchResult[])
-					: [];
-				const fallback = isMetadataDirectUrlFallback(payload?.directUrlFallback)
-					? payload.directUrlFallback
-					: null;
 				setResults(nextResults);
 				setDirectUrlFallback(fallback);
 				if (nextResults.length === 0 && !fallback) {
@@ -152,26 +112,10 @@ export function useObraMetadata({
 		setError(null);
 
 		try {
-			const response = await fetch(
-				`/api/metadata/details?source=${encodeURIComponent(result.source)}&id=${encodeURIComponent(result.id)}&type=${encodeURIComponent(activeType)}`,
-				{
-					headers: authToken
-						? { authorization: `Bearer ${authToken}` }
-						: undefined,
-					signal: controller.signal,
-				},
-			);
-			if (!response.ok) {
-				const payload = await response.json().catch(() => ({}));
-				const message =
-					payload && typeof payload.error === "string"
-						? payload.error
-						: "No se pudo cargar metadatos.";
-				throw new Error(message);
-			}
-
-			const payload = await response.json();
-			const nextDetails = payload?.details as MetadataDetails | undefined;
+			const nextDetails = await fetchMetadataDetails(activeType, result, {
+				token: authToken,
+				signal: controller.signal,
+			});
 			if (!nextDetails || controller.signal.aborted) return null;
 			setDetails(nextDetails);
 			return nextDetails;

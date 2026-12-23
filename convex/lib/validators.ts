@@ -193,6 +193,7 @@ export const readingProgressInputValidator = v.object({
 	completionStatus: v.optional(
 		v.union(v.literal("complete"), v.literal("in-progress")),
 	),
+	completedOn: v.optional(v.string()),
 });
 
 export const readingAnnotationInputValidator = v.object({

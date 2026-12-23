@@ -1,244 +1,257 @@
 import { api as convexApi } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
+import { useAuthToken } from "@convex-dev/auth/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { BookOpen, Copy, Link2, Plus, Unlink } from "lucide-react";
-import { useMemo, useState } from "react";
-import {
-	ActionContextMenu,
-	type ContextAction,
-} from "@/components/action-context-menu";
+import { BookOpen, Copy, Link2, Search, Unlink } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import type { ContextAction } from "@/components/action-context-menu";
+import { buildCreateInput } from "@/components/add-obra/obra-draft";
 import { useObraActions } from "@/components/obra-actions";
+import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
+import {
+	describeReading,
+	ReadingDocumentCard,
+	type ReadingDocumentView,
+	useCandidate,
+} from "@/components/reading/reading-document-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { copyText } from "@/lib/clipboard";
+import { fetchMetadataDetails } from "@/lib/metadata/client";
+import type { MetadataSearchResult } from "@/lib/metadata/types";
+import { datesForStatus } from "@/lib/reading/dates";
 import { parseFileName } from "@/lib/reading/matching";
+import type { Obra } from "@/lib/types";
+
+const GRID =
+	"grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 export function ReadingDocuments() {
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
-	const linkDocument = useMutation(convexApi.reading.linkDocument);
-	const navigate = useNavigate();
-	const { openAdd } = useObraActions();
 	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
-	const [updatingDocumentId, setUpdatingDocumentId] =
-		useState<Id<"readingDocuments"> | null>(null);
-	const [pendingLink, setPendingLink] = useState<{
-		id: Id<"readingDocuments">;
-		value: string;
-	} | null>(null);
-	const [message, setMessage] = useState<string | null>(null);
-	const visibleDocuments = useMemo(
-		() =>
-			documents?.filter((document) => !onlyUnlinked || !document.obraId) ?? [],
-		[documents, onlyUnlinked],
-	);
 	const unlinkedCount = documents?.filter(
 		(document) => !document.obraId,
 	).length;
-
-	const handleLinkDocument = async (
-		id: Id<"readingDocuments">,
-		value: string,
-	) => {
-		setUpdatingDocumentId(id);
-		setMessage(null);
-		try {
-			await linkDocument({
-				id,
-				obraId: value ? (value as Id<"obras">) : null,
-			});
-			setPendingLink(null);
-		} catch (error) {
-			setMessage(
-				error instanceof Error
-					? error.message
-					: "No se pudo vincular el documento.",
-			);
-		} finally {
-			setUpdatingDocumentId(null);
-		}
-	};
-
-	// Vincular y desvincular solo preparan el cambio: la tarjeta pide confirmarlo.
-	const getActions = (document: (typeof visibleDocuments)[number]) => {
-		const { _id: id, obraId, suggestion, title, sourcePath } = document;
-		const actions: ContextAction[] = [];
-		if (obraId) {
-			actions.push(
-				{
-					label: "Abrir obra",
-					icon: BookOpen,
-					onSelect: () =>
-						void navigate({ to: "/obra/$obraId", params: { obraId } }),
-				},
-				{
-					label: "Desvincular…",
-					icon: Unlink,
-					onSelect: () => setPendingLink({ id, value: "" }),
-				},
-			);
-		} else if (suggestion) {
-			actions.push({
-				label: `Vincular a «${suggestion.title}»…`,
-				icon: Link2,
-				onSelect: () => setPendingLink({ id, value: suggestion.id }),
-			});
-		}
-		actions.push(
-			{
-				label: "Copiar título",
-				icon: Copy,
-				onSelect: () => void copyText(title, "Título copiado"),
-			},
-			{
-				label: "Copiar ruta del archivo",
-				icon: Copy,
-				onSelect: () => void copyText(sourcePath, "Ruta copiada"),
-			},
-		);
-		return actions;
-	};
+	const visible = documents?.filter(
+		(document) => !onlyUnlinked || !document.obraId,
+	);
 
 	return (
-		<section className="space-y-4">
+		<section className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<span className="text-sm text-muted-foreground">
-					{unlinkedCount ?? "…"} sin vincular
+					{unlinkedCount ?? "…"} sin agregar
 				</span>
 				<Button
 					variant="outline"
 					size="sm"
-					className="rounded-none"
 					onClick={() => setOnlyUnlinked((current) => !current)}
 				>
 					{onlyUnlinked ? "Ver todos" : "Ver solo pendientes"}
 				</Button>
 			</div>
 
-			{message && (
-				<p className="border border-border bg-card px-4 py-3 text-sm">
-					{message}
-				</p>
-			)}
-
-			{documents === undefined ? (
-				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{["document-1", "document-2", "document-3"].map((key) => (
-						<Skeleton key={key} className="h-40 rounded-none" />
+			{visible === undefined || obras === undefined ? (
+				<div className={GRID}>
+					{["a", "b", "c", "d", "e"].map((key) => (
+						<Skeleton key={key} className="aspect-[2/3]" />
 					))}
 				</div>
-			) : visibleDocuments.length === 0 ? (
-				<p className="border border-dashed border-border p-6 text-sm text-muted-foreground">
-					No hay documentos pendientes de vincular.
+			) : visible.length === 0 ? (
+				<p className="text-sm text-muted-foreground">
+					Todo lo que leíste ya está en tu biblioteca.
 				</p>
 			) : (
-				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{visibleDocuments.map((document) => (
-						<ActionContextMenu
-							key={document._id}
-							actions={getActions(document)}
-						>
-							<article className="space-y-4 border border-border bg-card p-4">
-								<div>
-									<p className="font-medium">{document.title}</p>
-									{document.author && (
-										<p className="mt-1 text-sm text-muted-foreground">
-											{document.author}
-										</p>
-									)}
-									<p className="mt-1 break-words text-xs text-muted-foreground">
-										{document.sourcePath}
-									</p>
-									<p className="mt-2 text-xs text-muted-foreground">
-										{document.sources?.length ?? 0} fuente(s) ·{" "}
-										{document.format.toUpperCase()}
-									</p>
-									{(document.sources?.filter(
-										(source) => source.status === "missing",
-									).length ?? 0) > 0 && (
-										<p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-											Hay fuentes ausentes; sus datos se conservaron.
-										</p>
-									)}
-								</div>
-								{document.suggestion && (
-									<p className="border-l-2 border-primary pl-3 text-xs text-muted-foreground">
-										Sugerencia:{" "}
-										<span className="text-foreground">
-											{document.suggestion.title}
-										</span>
-									</p>
-								)}
-								{!document.obraId && (
-									<Button
-										type="button"
-										variant="outline"
-										size="sm"
-										className="rounded-none"
-										onClick={() =>
-											openAdd({
-												query: parseFileName(document.sourcePath).title,
-												onAdded: (obraId) =>
-													void handleLinkDocument(document._id, obraId),
-											})
-										}
-									>
-										<Plus />
-										Agregar a la biblioteca
-									</Button>
-								)}
-								<label className="block text-xs uppercase tracking-[0.12em] text-muted-foreground">
-									Obra relacionada
-									<select
-										value={
-											pendingLink?.id === document._id
-												? pendingLink.value
-												: (document.obraId ?? "")
-										}
-										disabled={updatingDocumentId === document._id}
-										className="mt-2 w-full border border-border bg-background px-2 py-2 text-sm normal-case tracking-normal disabled:opacity-50"
-										onChange={(event) =>
-											setPendingLink({
-												id: document._id,
-												value: event.target.value,
-											})
-										}
-									>
-										<option value="">Sin vincular</option>
-										{obras?.map((obra) => (
-											<option key={obra.id} value={obra.id}>
-												{obra.title}
-											</option>
-										))}
-									</select>
-									{pendingLink?.id === document._id && (
-										<div className="mt-2 flex items-center justify-between gap-2">
-											<p className="text-xs normal-case tracking-normal text-muted-foreground">
-												Confirma este vínculo para proyectar el progreso.
-											</p>
-											<Button
-												type="button"
-												size="sm"
-												className="shrink-0 rounded-none"
-												disabled={updatingDocumentId === document._id}
-												onClick={() =>
-													void handleLinkDocument(
-														document._id,
-														pendingLink.value,
-													)
-												}
-											>
-												Confirmar
-											</Button>
-										</div>
-									)}
-								</label>
-							</article>
-						</ActionContextMenu>
-					))}
+				<div className={GRID}>
+					{visible.map((document) =>
+						document.obraId ? (
+							<LinkedTile
+								key={document._id}
+								document={document}
+								obra={obras.find((obra) => obra.id === document.obraId)}
+							/>
+						) : (
+							<PendingTile key={document._id} document={document} />
+						),
+					)}
 				</div>
 			)}
 		</section>
+	);
+}
+
+// Crea la obra con el estado y las fechas de KOReader, la enlaza y permite deshacer.
+function useAddFromReading() {
+	const createObra = useMutation(convexApi.obras.create);
+	const updateObra = useMutation(convexApi.obras.update);
+	const removeObra = useMutation(convexApi.obras.remove);
+	const linkDocument = useMutation(convexApi.reading.linkDocument);
+	const token = useAuthToken();
+
+	return async (
+		{ _id: id, reading }: ReadingDocumentView,
+		result: MetadataSearchResult,
+	) => {
+		const status = reading?.completed
+			? "finished"
+			: (reading?.percent ?? 0) >= 0.02
+				? "in-progress"
+				: "backlog";
+		// Sin el detalle bastan los datos de la búsqueda.
+		const details = await fetchMetadataDetails("book", result, {
+			token,
+		}).catch(() => undefined);
+		const dates = datesForStatus(status, reading);
+		const created = await createObra({
+			...buildCreateInput(
+				{ type: "book", selected: result, details: details ?? null },
+				{ format: "ebook" },
+				status,
+				"",
+			),
+			...dates,
+		});
+		// Crear una obra terminada fecha hoy por defecto: si no se sabe cuándo, queda vacío.
+		if (status === "finished" && !dates.finishedAt) {
+			await updateObra({ id: created.id, patch: { finishedAt: null } });
+		}
+		await linkDocument({ id, obraId: created.id });
+		toast.success(`«${created.title}» ya está en tu biblioteca`, {
+			action: {
+				label: "Deshacer",
+				onClick: () => void removeObra({ id: created.id }),
+			},
+		});
+	};
+}
+
+// El enlace y sus errores, comunes a los libros pendientes y a los ya agregados.
+function useDocumentLink(id: Id<"readingDocuments">) {
+	const linkDocument = useMutation(convexApi.reading.linkDocument);
+	const [isBusy, setIsBusy] = useState(false);
+	const run = async (action: () => Promise<unknown>) => {
+		setIsBusy(true);
+		try {
+			await action();
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "No se pudo completar.",
+			);
+		}
+		setIsBusy(false);
+	};
+	const link = (obraId: Id<"obras"> | null) =>
+		run(() => linkDocument({ id, obraId }));
+	return { isBusy, run, link };
+}
+
+function copyPathAction(sourcePath: string): ContextAction {
+	return {
+		label: "Copiar ruta del archivo",
+		icon: Copy,
+		onSelect: () => void copyText(sourcePath, "Ruta copiada"),
+	};
+}
+
+// Un libro que ya está en la biblioteca: muestra su obra y permite abrirla o desvincularla.
+function LinkedTile({
+	document,
+	obra,
+}: {
+	document: ReadingDocumentView;
+	obra?: Obra;
+}) {
+	const { isBusy, link } = useDocumentLink(document._id);
+	const navigate = useNavigate();
+	const openObra = () =>
+		obra && void navigate({ to: "/obra/$obraId", params: { obraId: obra.id } });
+
+	return (
+		<ReadingDocumentCard
+			title={obra?.customTitle ?? obra?.title ?? document.title}
+			creator={obra?.customCreator ?? obra?.creator}
+			coverUrl={obra?.customCoverUrl ?? obra?.coverUrl}
+			isSearchingCover={false}
+			status={describeReading(document.reading)}
+			actions={[
+				{ label: "Abrir obra", icon: BookOpen, onSelect: openObra },
+				{ label: "Desvincular", icon: Unlink, onSelect: () => void link(null) },
+				copyPathAction(document.sourcePath),
+			]}
+			primary={{
+				label: "Abrir obra",
+				isBusy,
+				onSelect: openObra,
+				isAdd: false,
+			}}
+		/>
+	);
+}
+
+// Un libro pendiente: agregarlo de un clic, buscar otra edición o decir cuál es.
+function PendingTile({ document }: { document: ReadingDocumentView }) {
+	const { sourcePath, reading } = document;
+	const file = parseFileName(sourcePath);
+	const author = document.author ?? file.author;
+	const candidate = useCandidate(
+		[file.title, author].filter(Boolean).join(" "),
+	);
+	const { isBusy, run, link } = useDocumentLink(document._id);
+	const addObra = useAddFromReading();
+	const { openAdd } = useObraActions();
+	const [isLinking, setIsLinking] = useState(false);
+
+	const searchOther = () =>
+		openAdd({
+			query: file.title,
+			dates: reading,
+			onAdded: (added) => void link(added),
+		});
+
+	return (
+		<>
+			<ReadingDocumentCard
+				title={candidate?.title ?? file.title}
+				creator={candidate?.creator ?? author}
+				coverUrl={candidate?.coverUrl}
+				isSearchingCover={candidate === undefined}
+				status={describeReading(reading)}
+				actions={[
+					{
+						label: "Buscar otra edición…",
+						icon: Search,
+						onSelect: searchOther,
+					},
+					{
+						label: "Ya está en mi biblioteca…",
+						icon: Link2,
+						onSelect: () => setIsLinking(true),
+					},
+					copyPathAction(sourcePath),
+				]}
+				primary={{
+					label: candidate === null ? "Buscar" : "Agregar",
+					isBusy: isBusy || candidate === undefined,
+					onSelect: () =>
+						candidate
+							? void run(() => addObra(document, candidate))
+							: searchOther(),
+					isAdd: true,
+				}}
+			/>
+			{isLinking && (
+				<LinkObraDialog
+					documentTitle={file.title}
+					onClose={() => setIsLinking(false)}
+					onSelect={(obraId) => {
+						setIsLinking(false);
+						void link(obraId);
+					}}
+				/>
+			)}
+		</>
 	);
 }

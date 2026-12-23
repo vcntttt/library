@@ -11,6 +11,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
+import type { ReadingDates } from "@/lib/reading/dates";
 import type { ObraType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,7 @@ const metadataSourceByType: Record<
 // Abre directo en la búsqueda de un libro y avisa qué obra quedó en la biblioteca.
 export interface AddObraSeed {
 	query: string;
+	dates?: ReadingDates;
 	onAdded: (obraId: Id<"obras">) => void;
 }
 
@@ -135,6 +137,7 @@ export function AddObraDialog({
 					<FinalStep
 						type={activeType}
 						metadata={metadata}
+						dates={seed?.dates}
 						onBack={() => {
 							metadata.clearSelection();
 							setStep(2);

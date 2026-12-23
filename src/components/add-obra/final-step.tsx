@@ -12,6 +12,7 @@ import {
 } from "@/components/add-obra/obra-draft";
 import type { useObraMetadata } from "@/components/add-obra/use-obra-metadata";
 import { restoreTrackingPatch } from "@/lib/obra-tracking";
+import { datesForStatus, type ReadingDates } from "@/lib/reading/dates";
 import type { ObraStatus, ObraType } from "@/lib/types";
 
 // Devuelve una obra que ya existía a como estaba, con lo que se puede cambiar en el último paso.
@@ -30,6 +31,7 @@ interface FinalStepProps {
 	metadata: ReturnType<typeof useObraMetadata>;
 	onBack: () => void;
 	onDone: () => void;
+	dates?: ReadingDates;
 	onAdded?: (obraId: CreatedObra["id"]) => void;
 }
 
@@ -40,6 +42,7 @@ export function FinalStep({
 	metadata,
 	onBack,
 	onDone,
+	dates,
 	onAdded,
 }: FinalStepProps) {
 	const createObra = useMutation(convexApi.obras.create);
@@ -83,9 +86,10 @@ export function FinalStep({
 				details: await metadata.waitForDetails(),
 			};
 			const sourceUrl = metadata.directUrlFallback?.url ?? "";
-			const obra = await createObra(
-				buildCreateInput(source, draft, status, sourceUrl),
-			);
+			const obra = await createObra({
+				...buildCreateInput(source, draft, status, sourceUrl),
+				...datesForStatus(status, dates),
+			});
 			setSaved({ obra, previous: null });
 			onAdded?.(obra.id);
 		} catch (createError) {
