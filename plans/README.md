@@ -10,7 +10,6 @@ Contexto para quien ejecute: app privada multiusuario (React + TanStack Start/Ro
 | 101  | DIRECCIÓN: export de datos estructurados     | P3        | TODO (decisión de producto)                                                                |
 | 102  | DIRECCIÓN: telemetría de sync de lectura     | P3        | TODO (decisión de producto; depende de 020)                                                |
 | 103  | DIRECCIÓN: health unificado con último sync  | P3        | TODO (decisión de producto)                                                                |
-| 104  | DIRECCIÓN: highlight curado → idea revisable | P3        | TODO (decisión de producto)                                                                |
 
 Estados: `TODO | IN PROGRESS | DONE | BLOCKED (<razón>) | REJECTED (<razón>)`.
 

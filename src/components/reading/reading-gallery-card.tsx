@@ -1,4 +1,4 @@
-import { Copy, Inbox, MoreHorizontal, PanelRightOpen } from "lucide-react";
+import { Copy, EyeOff, MoreHorizontal, PanelRightOpen } from "lucide-react";
 import { ActionContextMenu } from "@/components/action-context-menu";
 import type { GalleryEntry } from "@/components/reading/reading-gallery-model";
 import { Button } from "@/components/ui/button";
@@ -16,16 +16,16 @@ interface AnnotationCardProps {
 	obraTitles: ReadonlyMap<string, string>;
 	isUpdating: boolean;
 	onOpen: () => void;
-	onReturnToInbox: () => void;
+	onHide: () => void;
 }
 
-// Tarjeta de la galería. El cuerpo abre el detalle; el menú devuelve la anotación al inbox.
+// Tarjeta de la galería. El cuerpo abre el detalle; el menú la oculta.
 export function AnnotationCard({
 	entry: { annotation, document },
 	obraTitles,
 	isUpdating,
 	onOpen,
-	onReturnToInbox,
+	onHide,
 }: AnnotationCardProps) {
 	return (
 		<ActionContextMenu
@@ -37,10 +37,10 @@ export function AnnotationCard({
 					onSelect: () => void copyText(annotation.text, "Pasaje copiado"),
 				},
 				{
-					label: "Devolver al inbox",
-					icon: Inbox,
+					label: "Ocultar",
+					icon: EyeOff,
 					disabled: isUpdating,
-					onSelect: onReturnToInbox,
+					onSelect: onHide,
 				},
 			]}
 		>
@@ -52,14 +52,11 @@ export function AnnotationCard({
 				>
 					<div className="flex flex-wrap items-center justify-between gap-3">
 						<div>
-							<p className="line-clamp-2 text-xs uppercase tracking-[0.12em] text-muted-foreground">
-								{document?.title ?? "Documento sin título"}
+							<p className="line-clamp-2 text-xs text-muted-foreground">
+								{(document?.obraId && obraTitles.get(document.obraId)) ||
+									document?.title ||
+									"Documento sin título"}
 							</p>
-							{document?.obraId && (
-								<p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-									{obraTitles.get(document.obraId) ?? "Obra vinculada"}
-								</p>
-							)}
 						</div>
 						<div className="text-xs text-muted-foreground">
 							{annotation.pageNumber ? `p. ${annotation.pageNumber}` : ""}
@@ -77,12 +74,12 @@ export function AnnotationCard({
 						</span>
 					</blockquote>
 					{annotation.note && (
-						<p className="line-clamp-1 border-t border-border pt-3 text-sm text-muted-foreground">
+						<p className="line-clamp-1 text-sm text-muted-foreground">
 							Nota: {annotation.note}
 						</p>
 					)}
 					{annotation.comment && (
-						<p className="line-clamp-1 border-t border-border pt-3 text-sm text-muted-foreground">
+						<p className="line-clamp-1 text-sm text-muted-foreground">
 							Tu comentario: {annotation.comment}
 						</p>
 					)}
@@ -102,8 +99,8 @@ export function AnnotationCard({
 						<span className="sr-only">Acciones de la anotación</span>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
-						<DropdownMenuItem disabled={isUpdating} onClick={onReturnToInbox}>
-							Devolver al inbox
+						<DropdownMenuItem disabled={isUpdating} onClick={onHide}>
+							Ocultar
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

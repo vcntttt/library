@@ -19,7 +19,7 @@ export function AddObraButton({
 					: "group h-9 gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-xs transition-[box-shadow,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-sm"
 			}
 			aria-label="Agregar nueva obra"
-			onClick={openAdd}
+			onClick={() => openAdd()}
 		>
 			<Plus
 				className={`${isFab ? "size-5" : "size-3.5"} transition-transform duration-150 group-hover:rotate-90`}

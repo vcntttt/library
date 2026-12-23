@@ -29,7 +29,7 @@ interface AnnotationDetailProps {
 	authToken: string | null;
 }
 
-// Detalle de una anotación conservada. Se monta con `key` por anotación: los borradores parten de lo guardado al abrirla.
+// Detalle de una anotación. Se monta con `key` por anotación: los borradores parten de lo guardado al abrirla.
 export function AnnotationDetail({ entry, authToken }: AnnotationDetailProps) {
 	const { annotation, document } = entry;
 	const updateAnnotationCuration = useMutation(
@@ -115,7 +115,7 @@ export function AnnotationDetail({ entry, authToken }: AnnotationDetailProps) {
 				<SheetTitle className="font-serif text-xl">
 					{document?.title ?? "Documento sin título"}
 				</SheetTitle>
-				<SheetDescription>Detalle de la anotación conservada.</SheetDescription>
+				<SheetDescription>Detalle del subrayado.</SheetDescription>
 			</SheetHeader>
 
 			<div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-6">

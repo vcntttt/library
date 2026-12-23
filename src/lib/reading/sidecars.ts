@@ -125,9 +125,13 @@ function parseKoreaderMetadata(
 
 	const annotations = asRecord(root.annotations);
 	// La finalización viaja en el snapshot de progreso, que es lo que proyecta Convex.
+	const properties = asRecord(root.doc_props);
 	const document: { title?: string; author?: string } = {
 		title: asString(root.title),
-		author: asString(root.author) ?? asString(root.authors),
+		author:
+			asString(properties?.authors) ??
+			asString(root.author) ??
+			asString(root.authors),
 	};
 	if (!annotations) return { progress, annotations: [], document };
 

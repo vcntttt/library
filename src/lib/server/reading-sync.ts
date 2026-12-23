@@ -51,6 +51,11 @@ export async function runReadingSync(
 				sourceKeys: scan.observedSourceKeys,
 			});
 		}
+		// En cada pasada, también sin cambios: la obra pudo agregarse después del archivo.
+		const { linked } = await client.mutation(
+			convexApi.reading.autoLinkDocuments,
+			{},
+		);
 		const status = errors.length > 0 ? "partial" : "completed";
 		await client.mutation(convexApi.reading.finishSyncRun, {
 			id: runId,
@@ -64,6 +69,7 @@ export async function runReadingSync(
 		return {
 			importedDocuments: scan.files.length,
 			changedDocuments,
+			linkedDocuments: linked,
 			importedAnnotations,
 			importedProgress,
 			skippedFiles: scan.skipped,

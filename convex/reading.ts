@@ -16,6 +16,7 @@ import {
 	readingDocumentInputValidator,
 } from "./lib/validators";
 import { decideObraProgressPatch } from "./lib/readingProjection";
+import { findObraMatch } from "../src/lib/reading/matching";
 import {
 	buildAnnotationIdentity,
 	compareProgressSource,
@@ -147,29 +148,7 @@ export const listAnnotations = query({
 					.order("desc")
 					.take(take);
 
-		return Promise.all(
-			rows.map(async ({ userId: _userId, ...annotation }) => {
-				const document = await ctx.db.get(annotation.documentId);
-				return {
-					annotation: {
-						...annotation,
-						text:
-							annotation.curatedText ??
-							annotation.originalText ??
-							annotation.text,
-					},
-					document: document
-						? {
-								id: document._id,
-								title: document.title,
-								obraId: document.obraId,
-								sourceKey: document.sourceKey,
-								format: document.format,
-							}
-						: null,
-				};
-			}),
-		);
+		return withDocuments(ctx, rows);
 	},
 });
 
@@ -246,6 +225,7 @@ export const linkDocument = mutation({
 
 		await ctx.db.patch(id, {
 			obraId: obraId ?? undefined,
+			autoLinkDisabled: obraId === null ? true : undefined,
 			updatedAt: Date.now(),
 		});
 		if (document.obraId && document.obraId !== obraId) {
@@ -256,6 +236,57 @@ export const linkDocument = mutation({
 			await projectProgressForDocument(ctx, linkedDocument, Date.now());
 		}
 		return id;
+	},
+});
+
+// Enlaza los documentos cuyo libro ya está en la biblioteca y proyecta su progreso.
+export const autoLinkDocuments = mutation({
+	args: {},
+	handler: async (ctx) => {
+		const userId = await requireUserId(ctx);
+		const [documents, obras] = await Promise.all([
+			ctx.db
+				.query("readingDocuments")
+				.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+				.collect(),
+			ctx.db
+				.query("obras")
+				.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+				.collect(),
+		]);
+		const taken = new Set(documents.map((document) => document.obraId));
+		let linked = 0;
+		for (const document of documents) {
+			if (document.obraId || document.autoLinkDisabled) continue;
+			const obraId = findObraMatch(document, obras)?._id;
+			// Dos copias del mismo libro se pisarían el progreso: la segunda se enlaza a mano.
+			if (!obraId || taken.has(obraId)) continue;
+			taken.add(obraId);
+			const now = Date.now();
+			await ctx.db.patch(document._id, { obraId, updatedAt: now });
+			await projectProgressForDocument(ctx, { ...document, obraId }, now);
+			linked += 1;
+		}
+		return { linked };
+	},
+});
+
+// Los subrayados de la biblioteca: todos los importados salvo los que la persona ocultó.
+export const listHighlights = query({
+	args: {},
+	handler: async (ctx) => {
+		const userId = await requireUserId(ctx);
+		const rows = await ctx.db
+			.query("readingAnnotations")
+			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+			.order("desc")
+			.collect();
+		return withDocuments(
+			ctx,
+			rows.filter(
+				(row) => row.status !== "ignored" && row.status !== "discarded",
+			),
+		);
 	},
 });
 
@@ -279,36 +310,6 @@ export const setAnnotationStatus = mutation({
 		}
 		await ctx.db.patch(id, patch);
 		return id;
-	},
-});
-
-export const keepAllUnprocessedAnnotations = mutation({
-	args: {},
-	handler: async (ctx) => {
-		const userId = await requireUserId(ctx);
-		const annotations = await ctx.db
-			.query("readingAnnotations")
-			.withIndex("by_user_status_updatedAt", (q) =>
-				q.eq("userId", userId).eq("status", "unprocessed"),
-			)
-			.collect();
-		const updatedAt = Date.now();
-
-		await Promise.all(
-			annotations.map((annotation) =>
-				ctx.db.patch(annotation._id, {
-					status: "kept",
-					curatedText:
-						annotation.curatedText ??
-						annotation.originalText ??
-						annotation.text,
-					curatedAt: annotation.curatedAt ?? updatedAt,
-					updatedAt,
-				}),
-			),
-		);
-
-		return { updated: annotations.length };
 	},
 });
 
@@ -403,6 +404,32 @@ export const finishSyncRun = mutation({
 		return input.id;
 	},
 });
+
+function withDocuments(ctx: QueryCtx, rows: Doc<"readingAnnotations">[]) {
+	return Promise.all(
+		rows.map(async ({ userId: _userId, ...annotation }) => {
+			const document = await ctx.db.get(annotation.documentId);
+			return {
+				annotation: {
+					...annotation,
+					text:
+						annotation.curatedText ??
+						annotation.originalText ??
+						annotation.text,
+				},
+				document: document
+					? {
+							id: document._id,
+							title: document.title,
+							obraId: document.obraId,
+							sourceKey: document.sourceKey,
+							format: document.format,
+						}
+					: null,
+			};
+		}),
+	);
+}
 
 async function upsertDocumentForUser(
 	ctx: MutationCtx,
@@ -834,9 +861,8 @@ function toDocumentView(
 	sources: Doc<"readingSources">[],
 	obras: Doc<"obras">[],
 ) {
-	const suggestion = document.obraId
-		? undefined
-		: findSuggestedObra(document, obras);
+	const match = document.obraId ? undefined : findObraMatch(document, obras);
+	const suggestion = match && { id: match._id, title: match.title };
 	return {
 		_id: document._id,
 		id: document._id,
@@ -855,37 +881,6 @@ function toDocumentView(
 		updatedAt: document.updatedAt,
 		sources: sources.map(({ userId: _userId, ...source }) => source),
 	};
-}
-
-function findSuggestedObra(
-	document: Doc<"readingDocuments">,
-	obras: Doc<"obras">[],
-) {
-	const documentTitle = normalizeMatch(document.title);
-	const documentAuthor = normalizeMatch(document.author);
-	let best: { id: Id<"obras">; score: number; title: string } | undefined;
-	for (const obra of obras) {
-		if (obra.type !== "book") continue;
-		const title = normalizeMatch(obra.customTitle ?? obra.title);
-		const author = normalizeMatch(obra.customCreator ?? obra.creator);
-		let score =
-			title && (title.includes(documentTitle) || documentTitle.includes(title))
-				? 0.7
-				: 0;
-		if (documentAuthor && author && documentAuthor === author) score += 0.3;
-		if (score > (best?.score ?? 0))
-			best = { id: obra._id, score, title: obra.title };
-	}
-	return best;
-}
-
-function normalizeMatch(value: string | undefined) {
-	return (value ?? "")
-		.normalize("NFD")
-		.replace(/[\u0300-\u036f]/g, "")
-		.toLocaleLowerCase()
-		.replace(/[^a-z0-9]+/g, " ")
-		.trim();
 }
 
 async function getOwnedAnnotation(

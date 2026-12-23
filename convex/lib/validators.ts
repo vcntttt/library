@@ -228,17 +228,3 @@ export const readingDocumentInputValidator = v.object({
 	progress: v.array(readingProgressInputValidator),
 	annotations: v.array(readingAnnotationInputValidator),
 });
-
-export const ideaInputValidator = v.object({
-	relativePath: v.string(),
-	title: v.string(),
-	contentHash: v.string(),
-	fileModifiedAt: v.optional(v.number()),
-});
-
-export const ideaRatingValidator = v.union(
-	v.literal("again"),
-	v.literal("hard"),
-	v.literal("good"),
-	v.literal("easy"),
-);

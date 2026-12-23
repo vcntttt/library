@@ -40,7 +40,7 @@ function PageMenuItems() {
 		<>
 			{isAuthenticated && (
 				<>
-					<DropdownMenuItem onClick={openAdd}>
+					<DropdownMenuItem onClick={() => openAdd()}>
 						<Plus />
 						Agregar obra
 					</DropdownMenuItem>

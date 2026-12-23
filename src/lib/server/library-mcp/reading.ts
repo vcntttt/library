@@ -22,12 +22,12 @@ export function registerReadingTools(
 		{
 			title: "Listar anotaciones",
 			description:
-				"Lista anotaciones de lectura (subrayados y notas de KOReader) con su documento. Por defecto solo las pendientes de procesar.",
+				"Lista anotaciones de lectura (subrayados y notas de KOReader) con su documento. Por defecto las visibles; status=ignored lista las ocultas.",
 			inputSchema: {
 				status: z
-					.enum(["unprocessed", "kept", "ignored"])
+					.enum(["ignored"])
 					.optional()
-					.describe("Por defecto unprocessed."),
+					.describe("Sin valor lista las visibles."),
 				limit: z
 					.number()
 					.int()
@@ -40,10 +40,15 @@ export function registerReadingTools(
 		},
 		({ status, limit }) =>
 			run(async () => {
-				const rows = await client.query(api.reading.listAnnotations, {
-					status: status ?? "unprocessed",
-					limit: limit ?? 30,
-				});
+				const rows = status
+					? await client.query(api.reading.listAnnotations, {
+							status,
+							limit: limit ?? 30,
+						})
+					: (await client.query(api.reading.listHighlights, {})).slice(
+							0,
+							limit ?? 30,
+						);
 				return rows.map(({ annotation, document }) => ({
 					id: annotation._id,
 					status: annotation.status,
@@ -64,10 +69,10 @@ export function registerReadingTools(
 		{
 			title: "Cambiar estado de anotación",
 			description:
-				"Marca una anotación como conservada (kept), ignorada (ignored) o la devuelve a pendiente (unprocessed). Confirma con la persona antes de procesar varias.",
+				"Oculta una anotación (ignored) o la vuelve a mostrar (kept). Confirma con la persona antes de cambiar varias.",
 			inputSchema: {
 				id: z.string().min(1),
-				status: z.enum(["unprocessed", "kept", "ignored"]),
+				status: z.enum(["kept", "ignored"]),
 			},
 		},
 		({ id, status }) =>
@@ -81,22 +86,11 @@ export function registerReadingTools(
 	);
 
 	server.registerTool(
-		"library_keep_all_annotations",
-		{
-			title: "Conservar todas las anotaciones pendientes",
-			description:
-				"Marca como conservadas todas las anotaciones sin procesar de una sola vez. Indica cuántas hay y pide confirmación antes de usarla.",
-		},
-		() =>
-			run(() => client.mutation(api.reading.keepAllUnprocessedAnnotations, {})),
-	);
-
-	server.registerTool(
 		"library_curate_annotation",
 		{
 			title: "Curar anotación",
 			description:
-				"Guarda el texto corregido y el comentario de una anotación, y la marca como conservada. Reemplaza ambos campos: envía el valor actual del que no cambie, o vacío para borrarlo. Un texto vacío recupera el subrayado original.",
+				"Guarda el texto corregido y el comentario de una anotación, y la mantiene visible. Reemplaza ambos campos: envía el valor actual del que no cambie, o vacío para borrarlo. Un texto vacío recupera el subrayado original.",
 			inputSchema: {
 				id: z.string().min(1),
 				curatedText: z.string(),

@@ -26,12 +26,6 @@ const navItems = [
 		isActive: (pathname: string) => pathname.startsWith("/lectura"),
 		requiresReadingAccess: true,
 	},
-	{
-		to: "/ideas",
-		label: "Ideas",
-		isActive: (pathname: string) => pathname.startsWith("/ideas"),
-		requiresReadingAccess: true,
-	},
 ] as const;
 
 // Las secciones que esta persona puede abrir, en el orden del menú.

@@ -31,9 +31,6 @@ test("usuario sin acceso a lectura no ve sus enlaces en el header", async ({
 	await expect(
 		page.getByRole("link", { name: "Lectura", exact: true }),
 	).toHaveCount(0);
-	await expect(
-		page.getByRole("link", { name: "Ideas", exact: true }),
-	).toHaveCount(0);
 });
 
 test.describe("flujos autenticados", () => {

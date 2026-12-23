@@ -14,6 +14,7 @@ const env = {
 
 const partialSummary = {
 	importedDocuments: 2,
+	linkedDocuments: 0,
 	changedDocuments: 1,
 	importedAnnotations: 0,
 	importedProgress: 0,

@@ -11,10 +11,10 @@
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
-import type * as ideas from "../ideas.js";
-import type * as lib_fsrs from "../lib/fsrs.js";
+import type * as lib_integrationOwner from "../lib/integrationOwner.js";
 import type * as lib_notifications from "../lib/notifications.js";
 import type * as lib_obras from "../lib/obras.js";
+import type * as lib_readingProjection from "../lib/readingProjection.js";
 import type * as lib_stremio from "../lib/stremio.js";
 import type * as lib_stremioProgress from "../lib/stremioProgress.js";
 import type * as lib_validators from "../lib/validators.js";
@@ -35,10 +35,10 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
   http: typeof http;
-  ideas: typeof ideas;
-  "lib/fsrs": typeof lib_fsrs;
+  "lib/integrationOwner": typeof lib_integrationOwner;
   "lib/notifications": typeof lib_notifications;
   "lib/obras": typeof lib_obras;
+  "lib/readingProjection": typeof lib_readingProjection;
   "lib/stremio": typeof lib_stremio;
   "lib/stremioProgress": typeof lib_stremioProgress;
   "lib/validators": typeof lib_validators;

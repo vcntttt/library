@@ -4,6 +4,7 @@ import { useAuthToken } from "@convex-dev/auth/react";
 import { useMutation, useQuery } from "convex/react";
 import { Shuffle } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { AnnotationCard } from "@/components/reading/reading-gallery-card";
 import { AnnotationDetail } from "@/components/reading/reading-gallery-detail";
 import {
@@ -19,10 +20,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function ReadingGallery() {
-	const keptAnnotations = useQuery(convexApi.reading.listAnnotations, {
-		status: "kept",
-		limit: 500,
-	});
+	const highlights = useQuery(convexApi.reading.listHighlights, {});
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
 	const setStatus = useMutation(convexApi.reading.setAnnotationStatus);
 	const authToken = useAuthToken();
@@ -30,7 +28,6 @@ export function ReadingGallery() {
 		useState<Id<"readingAnnotations"> | null>(null);
 	const [selectedAnnotationId, setSelectedAnnotationId] =
 		useState<Id<"readingAnnotations"> | null>(null);
-	const [message, setMessage] = useState<string | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedObraId, setSelectedObraId] = useState("all");
 	const [groupBy, setGroupBy] = useState<GalleryGroupBy>("none");
@@ -42,18 +39,18 @@ export function ReadingGallery() {
 		[obras],
 	);
 	const selectedEntry =
-		keptAnnotations?.find(
+		highlights?.find(
 			({ annotation }) => annotation._id === selectedAnnotationId,
 		) ?? null;
 	const filteredEntries = useMemo(
 		() =>
-			keptAnnotations &&
-			filterGalleryEntries(keptAnnotations, {
+			highlights &&
+			filterGalleryEntries(highlights, {
 				searchQuery,
 				selectedObraId,
 				obraTitles,
 			}),
-		[keptAnnotations, obraTitles, searchQuery, selectedObraId],
+		[highlights, obraTitles, searchQuery, selectedObraId],
 	);
 	const annotationGroups = useMemo(
 		() =>
@@ -65,17 +62,22 @@ export function ReadingGallery() {
 		[filteredEntries, groupBy, sortBy, shuffleSeed],
 	);
 
-	const handleStatusChange = async (id: Id<"readingAnnotations">) => {
+	const handleHide = async (id: Id<"readingAnnotations">) => {
 		setUpdatingAnnotationId(id);
-		setMessage(null);
 		try {
-			await setStatus({ id, status: "unprocessed" });
-		} catch (error) {
-			setMessage(
-				error instanceof Error
-					? error.message
-					: "No se pudo devolver la anotación al inbox.",
-			);
+			await setStatus({ id, status: "ignored" });
+			toast.success("Subrayado oculto", {
+				action: {
+					label: "Deshacer",
+					onClick: () => {
+						setStatus({ id, status: "kept" }).catch(() =>
+							toast.error("No se pudo deshacer."),
+						);
+					},
+				},
+			});
+		} catch {
+			toast.error("No se pudo ocultar el subrayado.");
 		} finally {
 			setUpdatingAnnotationId(null);
 		}
@@ -83,29 +85,14 @@ export function ReadingGallery() {
 
 	return (
 		<section className="space-y-4">
-			<div className="flex items-baseline justify-between gap-4">
-				<div>
-					<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-						Colección
-					</p>
-					<h2 className="font-serif text-2xl font-semibold">
-						Galería de anotaciones
-					</h2>
-					<p className="mt-1 text-sm text-muted-foreground">
-						Busca y revisa los pasajes que decidiste conservar.
-					</p>
-				</div>
-				<span className="text-sm text-muted-foreground">
-					{keptAnnotations?.length ?? "…"}
-				</span>
-			</div>
+			<h2 className="font-serif text-2xl font-semibold">Subrayados</h2>
 
 			<div className="grid grid-cols-1 gap-3 border border-border bg-card p-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
 				<Input
 					value={searchQuery}
 					onChange={(event) => setSearchQuery(event.target.value)}
 					placeholder="Buscar pasajes, notas o comentarios…"
-					aria-label="Buscar en la galería de anotaciones"
+					aria-label="Buscar en los subrayados"
 					className="rounded-none"
 				/>
 				<select
@@ -143,11 +130,11 @@ export function ReadingGallery() {
 				</select>
 			</div>
 
-			{keptAnnotations !== undefined && (
+			{highlights !== undefined && (
 				<div className="flex items-center justify-between">
 					<p className="text-xs text-muted-foreground">
-						Mostrando {filteredEntries?.length ?? 0} de {keptAnnotations.length}{" "}
-						anotaciones
+						Mostrando {filteredEntries?.length ?? 0} de {highlights.length}{" "}
+						subrayados
 					</p>
 					{sortBy === "shuffle" && (
 						<Button
@@ -168,9 +155,9 @@ export function ReadingGallery() {
 				<Skeleton className="h-40 w-full rounded-none" />
 			) : filteredEntries.length === 0 ? (
 				<p className="border border-dashed border-border p-6 text-sm text-muted-foreground">
-					{keptAnnotations?.length === 0
-						? "Todavía no has conservado anotaciones."
-						: "No hay anotaciones que coincidan con estos filtros."}
+					{highlights?.length === 0
+						? "Todavía no hay subrayados. Aparecen solos al sincronizar KOReader."
+						: "No hay subrayados que coincidan con estos filtros."}
 				</p>
 			) : (
 				<div className="space-y-8">
@@ -187,21 +174,13 @@ export function ReadingGallery() {
 										obraTitles={obraTitles}
 										isUpdating={updatingAnnotationId === entry.annotation._id}
 										onOpen={() => setSelectedAnnotationId(entry.annotation._id)}
-										onReturnToInbox={() =>
-											void handleStatusChange(entry.annotation._id)
-										}
+										onHide={() => void handleHide(entry.annotation._id)}
 									/>
 								))}
 							</div>
 						</div>
 					))}
 				</div>
-			)}
-
-			{message && (
-				<p className="border border-border bg-card px-4 py-3 text-sm">
-					{message}
-				</p>
 			)}
 
 			<Sheet

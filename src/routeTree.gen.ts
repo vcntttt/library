@@ -12,23 +12,18 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LecturaRouteImport } from './routes/lectura'
-import { Route as IdeasRouteImport } from './routes/ideas'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ExplorarRouteImport } from './routes/explorar'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LecturaIndexRouteImport } from './routes/lectura/index'
 import { Route as ObraObraIdRouteImport } from './routes/obra/$obraId'
-import { Route as LecturaInboxRouteImport } from './routes/lectura/inbox'
 import { Route as LecturaDocumentosRouteImport } from './routes/lectura/documentos'
-import { Route as ApiIdeasIndexRouteImport } from './routes/api/ideas/index'
 import { Route as ApiReadingSyncRouteImport } from './routes/api/reading/sync'
 import { Route as ApiReadingContextRouteImport } from './routes/api/reading/context'
 import { Route as ApiMetadataSearchRouteImport } from './routes/api/metadata/search'
 import { Route as ApiMetadataImageRouteImport } from './routes/api/metadata/image'
 import { Route as ApiMetadataDetailsRouteImport } from './routes/api/metadata/details'
-import { Route as ApiIdeasSyncRouteImport } from './routes/api/ideas/sync'
-import { Route as ApiIdeasContentRouteImport } from './routes/api/ideas/content'
 import { Route as InternalAlfredNotificationsPullRouteImport } from './routes/internal/alfred/notifications/pull'
 import { Route as InternalAlfredNotificationsMarkReadRouteImport } from './routes/internal/alfred/notifications/mark-read'
 import { Route as InternalAlfredNotificationsAckRouteImport } from './routes/internal/alfred/notifications/ack'
@@ -47,11 +42,6 @@ const LoginRoute = LoginRouteImport.update({
 const LecturaRoute = LecturaRouteImport.update({
   id: '/lectura',
   path: '/lectura',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IdeasRoute = IdeasRouteImport.update({
-  id: '/ideas',
-  path: '/ideas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthRoute = HealthRouteImport.update({
@@ -84,20 +74,10 @@ const ObraObraIdRoute = ObraObraIdRouteImport.update({
   path: '/obra/$obraId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LecturaInboxRoute = LecturaInboxRouteImport.update({
-  id: '/inbox',
-  path: '/inbox',
-  getParentRoute: () => LecturaRoute,
-} as any)
 const LecturaDocumentosRoute = LecturaDocumentosRouteImport.update({
   id: '/documentos',
   path: '/documentos',
   getParentRoute: () => LecturaRoute,
-} as any)
-const ApiIdeasIndexRoute = ApiIdeasIndexRouteImport.update({
-  id: '/api/ideas/',
-  path: '/api/ideas/',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiReadingSyncRoute = ApiReadingSyncRouteImport.update({
   id: '/api/reading/sync',
@@ -122,16 +102,6 @@ const ApiMetadataImageRoute = ApiMetadataImageRouteImport.update({
 const ApiMetadataDetailsRoute = ApiMetadataDetailsRouteImport.update({
   id: '/api/metadata/details',
   path: '/api/metadata/details',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiIdeasSyncRoute = ApiIdeasSyncRouteImport.update({
-  id: '/api/ideas/sync',
-  path: '/api/ideas/sync',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiIdeasContentRoute = ApiIdeasContentRouteImport.update({
-  id: '/api/ideas/content',
-  path: '/api/ideas/content',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InternalAlfredNotificationsPullRoute =
@@ -163,22 +133,17 @@ export interface FileRoutesByFullPath {
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
-  '/ideas': typeof IdeasRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
-  '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
-  '/api/ideas/content': typeof ApiIdeasContentRoute
-  '/api/ideas/sync': typeof ApiIdeasSyncRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
   '/api/reading/context': typeof ApiReadingContextRoute
   '/api/reading/sync': typeof ApiReadingSyncRoute
-  '/api/ideas/': typeof ApiIdeasIndexRoute
   '/api/internal/reading/sync': typeof ApiInternalReadingSyncRoute
   '/internal/alfred/notifications/ack': typeof InternalAlfredNotificationsAckRoute
   '/internal/alfred/notifications/mark-read': typeof InternalAlfredNotificationsMarkReadRoute
@@ -189,21 +154,16 @@ export interface FileRoutesByTo {
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
-  '/ideas': typeof IdeasRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
-  '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura': typeof LecturaIndexRoute
-  '/api/ideas/content': typeof ApiIdeasContentRoute
-  '/api/ideas/sync': typeof ApiIdeasSyncRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
   '/api/reading/context': typeof ApiReadingContextRoute
   '/api/reading/sync': typeof ApiReadingSyncRoute
-  '/api/ideas': typeof ApiIdeasIndexRoute
   '/api/internal/reading/sync': typeof ApiInternalReadingSyncRoute
   '/internal/alfred/notifications/ack': typeof InternalAlfredNotificationsAckRoute
   '/internal/alfred/notifications/mark-read': typeof InternalAlfredNotificationsMarkReadRoute
@@ -215,22 +175,17 @@ export interface FileRoutesById {
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
-  '/ideas': typeof IdeasRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
   '/lectura/documentos': typeof LecturaDocumentosRoute
-  '/lectura/inbox': typeof LecturaInboxRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
-  '/api/ideas/content': typeof ApiIdeasContentRoute
-  '/api/ideas/sync': typeof ApiIdeasSyncRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
   '/api/reading/context': typeof ApiReadingContextRoute
   '/api/reading/sync': typeof ApiReadingSyncRoute
-  '/api/ideas/': typeof ApiIdeasIndexRoute
   '/api/internal/reading/sync': typeof ApiInternalReadingSyncRoute
   '/internal/alfred/notifications/ack': typeof InternalAlfredNotificationsAckRoute
   '/internal/alfred/notifications/mark-read': typeof InternalAlfredNotificationsMarkReadRoute
@@ -243,22 +198,17 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/explorar'
     | '/health'
-    | '/ideas'
     | '/lectura'
     | '/login'
     | '/mcp'
     | '/lectura/documentos'
-    | '/lectura/inbox'
     | '/obra/$obraId'
     | '/lectura/'
-    | '/api/ideas/content'
-    | '/api/ideas/sync'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
     | '/api/reading/context'
     | '/api/reading/sync'
-    | '/api/ideas/'
     | '/api/internal/reading/sync'
     | '/internal/alfred/notifications/ack'
     | '/internal/alfred/notifications/mark-read'
@@ -269,21 +219,16 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/explorar'
     | '/health'
-    | '/ideas'
     | '/login'
     | '/mcp'
     | '/lectura/documentos'
-    | '/lectura/inbox'
     | '/obra/$obraId'
     | '/lectura'
-    | '/api/ideas/content'
-    | '/api/ideas/sync'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
     | '/api/reading/context'
     | '/api/reading/sync'
-    | '/api/ideas'
     | '/api/internal/reading/sync'
     | '/internal/alfred/notifications/ack'
     | '/internal/alfred/notifications/mark-read'
@@ -294,22 +239,17 @@ export interface FileRouteTypes {
     | '/biblioteca'
     | '/explorar'
     | '/health'
-    | '/ideas'
     | '/lectura'
     | '/login'
     | '/mcp'
     | '/lectura/documentos'
-    | '/lectura/inbox'
     | '/obra/$obraId'
     | '/lectura/'
-    | '/api/ideas/content'
-    | '/api/ideas/sync'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
     | '/api/reading/context'
     | '/api/reading/sync'
-    | '/api/ideas/'
     | '/api/internal/reading/sync'
     | '/internal/alfred/notifications/ack'
     | '/internal/alfred/notifications/mark-read'
@@ -321,19 +261,15 @@ export interface RootRouteChildren {
   BibliotecaRoute: typeof BibliotecaRoute
   ExplorarRoute: typeof ExplorarRoute
   HealthRoute: typeof HealthRoute
-  IdeasRoute: typeof IdeasRoute
   LecturaRoute: typeof LecturaRouteWithChildren
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
   ObraObraIdRoute: typeof ObraObraIdRoute
-  ApiIdeasContentRoute: typeof ApiIdeasContentRoute
-  ApiIdeasSyncRoute: typeof ApiIdeasSyncRoute
   ApiMetadataDetailsRoute: typeof ApiMetadataDetailsRoute
   ApiMetadataImageRoute: typeof ApiMetadataImageRoute
   ApiMetadataSearchRoute: typeof ApiMetadataSearchRoute
   ApiReadingContextRoute: typeof ApiReadingContextRoute
   ApiReadingSyncRoute: typeof ApiReadingSyncRoute
-  ApiIdeasIndexRoute: typeof ApiIdeasIndexRoute
   ApiInternalReadingSyncRoute: typeof ApiInternalReadingSyncRoute
   InternalAlfredNotificationsAckRoute: typeof InternalAlfredNotificationsAckRoute
   InternalAlfredNotificationsMarkReadRoute: typeof InternalAlfredNotificationsMarkReadRoute
@@ -361,13 +297,6 @@ declare module '@tanstack/react-router' {
       path: '/lectura'
       fullPath: '/lectura'
       preLoaderRoute: typeof LecturaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/ideas': {
-      id: '/ideas'
-      path: '/ideas'
-      fullPath: '/ideas'
-      preLoaderRoute: typeof IdeasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/health': {
@@ -412,26 +341,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ObraObraIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/lectura/inbox': {
-      id: '/lectura/inbox'
-      path: '/inbox'
-      fullPath: '/lectura/inbox'
-      preLoaderRoute: typeof LecturaInboxRouteImport
-      parentRoute: typeof LecturaRoute
-    }
     '/lectura/documentos': {
       id: '/lectura/documentos'
       path: '/documentos'
       fullPath: '/lectura/documentos'
       preLoaderRoute: typeof LecturaDocumentosRouteImport
       parentRoute: typeof LecturaRoute
-    }
-    '/api/ideas/': {
-      id: '/api/ideas/'
-      path: '/api/ideas'
-      fullPath: '/api/ideas/'
-      preLoaderRoute: typeof ApiIdeasIndexRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/api/reading/sync': {
       id: '/api/reading/sync'
@@ -468,20 +383,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMetadataDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ideas/sync': {
-      id: '/api/ideas/sync'
-      path: '/api/ideas/sync'
-      fullPath: '/api/ideas/sync'
-      preLoaderRoute: typeof ApiIdeasSyncRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/ideas/content': {
-      id: '/api/ideas/content'
-      path: '/api/ideas/content'
-      fullPath: '/api/ideas/content'
-      preLoaderRoute: typeof ApiIdeasContentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/internal/alfred/notifications/pull': {
       id: '/internal/alfred/notifications/pull'
       path: '/internal/alfred/notifications/pull'
@@ -515,13 +416,11 @@ declare module '@tanstack/react-router' {
 
 interface LecturaRouteChildren {
   LecturaDocumentosRoute: typeof LecturaDocumentosRoute
-  LecturaInboxRoute: typeof LecturaInboxRoute
   LecturaIndexRoute: typeof LecturaIndexRoute
 }
 
 const LecturaRouteChildren: LecturaRouteChildren = {
   LecturaDocumentosRoute: LecturaDocumentosRoute,
-  LecturaInboxRoute: LecturaInboxRoute,
   LecturaIndexRoute: LecturaIndexRoute,
 }
 
@@ -533,19 +432,15 @@ const rootRouteChildren: RootRouteChildren = {
   BibliotecaRoute: BibliotecaRoute,
   ExplorarRoute: ExplorarRoute,
   HealthRoute: HealthRoute,
-  IdeasRoute: IdeasRoute,
   LecturaRoute: LecturaRouteWithChildren,
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
   ObraObraIdRoute: ObraObraIdRoute,
-  ApiIdeasContentRoute: ApiIdeasContentRoute,
-  ApiIdeasSyncRoute: ApiIdeasSyncRoute,
   ApiMetadataDetailsRoute: ApiMetadataDetailsRoute,
   ApiMetadataImageRoute: ApiMetadataImageRoute,
   ApiMetadataSearchRoute: ApiMetadataSearchRoute,
   ApiReadingContextRoute: ApiReadingContextRoute,
   ApiReadingSyncRoute: ApiReadingSyncRoute,
-  ApiIdeasIndexRoute: ApiIdeasIndexRoute,
   ApiInternalReadingSyncRoute: ApiInternalReadingSyncRoute,
   InternalAlfredNotificationsAckRoute: InternalAlfredNotificationsAckRoute,
   InternalAlfredNotificationsMarkReadRoute:

@@ -28,11 +28,16 @@ const DETAILS_WAIT_MS = 4000;
 interface UseObraMetadataOptions {
 	open: boolean;
 	activeType: ObraType | "";
+	initialQuery?: string;
 }
 
 // Busca metadatos con debounce y carga el detalle del resultado elegido; una búsqueda o detalle nuevo cancela al anterior.
-export function useObraMetadata({ open, activeType }: UseObraMetadataOptions) {
-	const [query, setQuery] = useState("");
+export function useObraMetadata({
+	open,
+	activeType,
+	initialQuery = "",
+}: UseObraMetadataOptions) {
+	const [query, setQuery] = useState(initialQuery);
 	const [results, setResults] = useState<MetadataSearchResult[]>([]);
 	const [directUrlFallback, setDirectUrlFallback] =
 		useState<MetadataDirectUrlFallback | null>(null);

@@ -30,11 +30,18 @@ interface FinalStepProps {
 	metadata: ReturnType<typeof useObraMetadata>;
 	onBack: () => void;
 	onDone: () => void;
+	onAdded?: (obraId: CreatedObra["id"]) => void;
 }
 
 // Agrega la obra al elegir su estado, o cambia el de la que ya estaba en la biblioteca, y después ofrece los datos opcionales.
 // El borrador vive aquí: volver a la búsqueda o cerrar el diálogo lo descarta; deshacer lo conserva.
-export function FinalStep({ type, metadata, onBack, onDone }: FinalStepProps) {
+export function FinalStep({
+	type,
+	metadata,
+	onBack,
+	onDone,
+	onAdded,
+}: FinalStepProps) {
 	const createObra = useMutation(convexApi.obras.create);
 	const updateObra = useMutation(convexApi.obras.update);
 	const removeObra = useMutation(convexApi.obras.remove);
@@ -66,6 +73,7 @@ export function FinalStep({ type, metadata, onBack, onDone }: FinalStepProps) {
 			if (existing) {
 				const obra = await updateObra({ id: existing.id, patch: { status } });
 				setSaved({ obra, previous: existing });
+				onAdded?.(obra.id);
 				setIsCreating(false);
 				return;
 			}
@@ -79,6 +87,7 @@ export function FinalStep({ type, metadata, onBack, onDone }: FinalStepProps) {
 				buildCreateInput(source, draft, status, sourceUrl),
 			);
 			setSaved({ obra, previous: null });
+			onAdded?.(obra.id);
 		} catch (createError) {
 			setError(
 				createError instanceof Error

@@ -7,10 +7,6 @@ import { ReadingGallery } from "@/components/reading/reading-gallery";
 import { Button } from "@/components/ui/button";
 
 export function ReadingDashboard() {
-	const pendingAnnotations = useQuery(convexApi.reading.listAnnotations, {
-		status: "unprocessed",
-		limit: 500,
-	});
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 500 });
 	const syncRuns = useQuery(convexApi.reading.listSyncRuns, { limit: 1 });
 	const authToken = useAuthToken();
@@ -42,7 +38,7 @@ export function ReadingDashboard() {
 			}
 			const payload = await response.json();
 			setMessage(
-				`Se procesaron ${payload.importedDocuments ?? 0} documentos, ${payload.importedAnnotations ?? 0} anotaciones y ${payload.errors?.length ?? 0} errores.`,
+				`Se procesaron ${payload.importedDocuments ?? 0} documentos, ${payload.importedAnnotations ?? 0} subrayados, se enlazaron ${payload.linkedDocuments ?? 0} y ${payload.errors?.length ?? 0} errores.`,
 			);
 		} catch (error) {
 			setMessage(
@@ -64,7 +60,7 @@ export function ReadingDashboard() {
 							Lectura
 						</h1>
 						<p className="max-w-2xl text-xs text-muted-foreground">
-							Decide qué hacer con tus capturas y documentos de KOReader.
+							Tus libros y subrayados de KOReader.
 						</p>
 					</div>
 					<Button
@@ -111,74 +107,19 @@ export function ReadingDashboard() {
 					</section>
 				)}
 
-				<section className="grid gap-4 md:grid-cols-2">
-					<ReadingDashboardCard
-						to="/lectura/inbox"
-						count={pendingAnnotations?.length}
-						title="Anotaciones nuevas"
-						description="Revisa tus capturas recientes y decide cuáles conservar."
-					/>
-					<ReadingDashboardCard
+				{unlinkedDocuments && unlinkedDocuments.length > 0 && (
+					<Link
 						to="/lectura/documentos"
-						count={unlinkedDocuments?.length}
-						title="Pendientes de enlazar"
-						description="Relaciona los libros importados con una obra de tu biblioteca."
-					/>
-				</section>
+						className="block rounded-lg bg-muted/60 px-4 py-3 text-sm transition-colors hover:bg-muted"
+					>
+						{unlinkedDocuments.length === 1
+							? "1 libro todavía no está en tu biblioteca"
+							: `${unlinkedDocuments.length} libros todavía no están en tu biblioteca`}
+					</Link>
+				)}
 
 				<ReadingGallery />
-
-				<section className="space-y-3 rounded-lg bg-muted/40 p-5">
-					<h2 className="font-serif text-lg font-medium tracking-tight">
-						De la captura a la colección
-					</h2>
-					<div className="grid gap-3 sm:grid-cols-3">
-						<p className="text-xs text-muted-foreground">
-							<strong className="font-medium text-foreground">1.</strong> Revisa
-							el inbox.
-						</p>
-						<p className="text-xs text-muted-foreground">
-							<strong className="font-medium text-foreground">2.</strong> Enlaza
-							tus documentos.
-						</p>
-						<p className="text-xs text-muted-foreground">
-							<strong className="font-medium text-foreground">3.</strong> Vuelve
-							a tus pasajes.
-						</p>
-					</div>
-				</section>
 			</div>
 		</main>
-	);
-}
-
-function ReadingDashboardCard({
-	to,
-	count,
-	title,
-	description,
-}: {
-	to: "/lectura/inbox" | "/lectura/documentos";
-	count: number | undefined;
-	title: string;
-	description: string;
-}) {
-	return (
-		<Link
-			to={to}
-			className="group flex flex-col justify-between gap-4 rounded-lg border border-border/70 bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-primary/50 hover:shadow-xs"
-		>
-			<div className="flex items-baseline justify-between gap-4">
-				<h2 className="font-serif text-xl font-medium tracking-tight transition-colors duration-150 group-hover:text-primary">
-					{title}
-				</h2>
-				<span className="font-serif text-3xl font-medium leading-none tabular-nums">
-					{count ?? "…"}
-				</span>
-			</div>
-			<p className="text-xs leading-relaxed text-muted-foreground">
-				{description}
-			</p>
-		</Link>
 	);
 }

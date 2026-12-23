@@ -11,7 +11,7 @@ import {
 	useState,
 } from "react";
 import { toast } from "sonner";
-import { AddObraDialog } from "@/components/add-obra-dialog";
+import { AddObraDialog, type AddObraSeed } from "@/components/add-obra-dialog";
 import { CompletionReviewDialog } from "@/components/completion-review-dialog";
 import type { SavePatch } from "@/components/obra-edit-patches";
 import { ObraEditSheet } from "@/components/obra-edit-sheet";
@@ -32,13 +32,13 @@ import type { Obra, ObraId, ObraStatus } from "@/lib/types";
 type ReviewableObra = Pick<Obra, "id" | "title" | "review">;
 
 type OpenDialog =
-	| { kind: "add" }
+	| { kind: "add"; key: number; seed?: AddObraSeed }
 	| { kind: "edit"; id: ObraId }
 	| { kind: "review"; obra: ReviewableObra }
 	| { kind: "delete"; obra: Obra };
 
 interface ObraActions {
-	openAdd: () => void;
+	openAdd: (seed?: AddObraSeed) => void;
 	openEdit: (id: ObraId) => void;
 	openReview: (obra: ReviewableObra) => void;
 	requestDelete: (obra: Obra) => void;
@@ -99,7 +99,8 @@ export function ObraActionsProvider({ children }: { children: ReactNode }) {
 
 	const actions = useMemo<ObraActions>(
 		() => ({
-			openAdd: () => show({ kind: "add" }),
+			// La clave remonta el diálogo para que cada apertura parta de su propia búsqueda.
+			openAdd: (seed) => show({ kind: "add", key: Date.now(), seed }),
 			openEdit: (id) => show({ kind: "edit", id }),
 			openReview: (obra) => show({ kind: "review", obra }),
 			requestDelete: (obra) => show({ kind: "delete", obra }),
@@ -121,6 +122,8 @@ export function ObraActionsProvider({ children }: { children: ReactNode }) {
 		<ObraActionsContext value={actions}>
 			{children}
 			<AddObraDialog
+				key={dialog?.kind === "add" ? dialog.key : undefined}
+				seed={dialog?.kind === "add" ? dialog.seed : undefined}
 				open={isOpen && dialog?.kind === "add"}
 				onOpenChange={setIsOpen}
 			/>

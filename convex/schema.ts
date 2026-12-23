@@ -152,6 +152,8 @@ export default defineSchema({
 		sidecarModifiedAt: v.optional(v.number()),
 		lastSyncedAt: v.optional(v.number()),
 		obraId: v.optional(v.id("obras")),
+		// La persona lo desvinculó: el enlace automático no lo vuelve a tocar.
+		autoLinkDisabled: v.optional(v.boolean()),
 		createdAt: v.number(),
 		updatedAt: v.number(),
 	})
@@ -313,50 +315,6 @@ export default defineSchema({
 	})
 		.index("by_user_type_imdb", ["userId", "type", "imdbId"])
 		.index("by_user_updatedAt", ["userId", "updatedAt"]),
-	ideas: defineTable({
-		userId: v.id("users"),
-		relativePath: v.string(),
-		title: v.string(),
-		contentHash: v.string(),
-		fileModifiedAt: v.optional(v.number()),
-		reviewDueAt: v.optional(v.number()),
-		reviewedAt: v.optional(v.number()),
-		reviewCard: v.optional(
-			v.object({
-				due: v.number(),
-				stability: v.number(),
-				difficulty: v.number(),
-				elapsedDays: v.number(),
-				scheduledDays: v.number(),
-				learningSteps: v.number(),
-				reps: v.number(),
-				lapses: v.number(),
-				state: v.number(),
-				lastReview: v.optional(v.number()),
-			}),
-		),
-		reviewLogs: v.optional(
-			v.array(
-				v.object({
-					rating: v.number(),
-					state: v.number(),
-					due: v.number(),
-					stability: v.number(),
-					difficulty: v.number(),
-					elapsedDays: v.number(),
-					lastElapsedDays: v.number(),
-					scheduledDays: v.number(),
-					learningSteps: v.number(),
-					review: v.number(),
-				}),
-			),
-		),
-		createdAt: v.number(),
-		updatedAt: v.number(),
-	})
-		.index("by_user_path", ["userId", "relativePath"])
-		.index("by_user_updatedAt", ["userId", "updatedAt"])
-		.index("by_user_reviewDueAt", ["userId", "reviewDueAt"]),
 	notificationWorkerState: defineTable({
 		userId: v.id("users"),
 		worker: v.union(

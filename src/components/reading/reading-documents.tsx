@@ -2,21 +2,24 @@ import { api as convexApi } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { BookOpen, Copy, Link2, Unlink } from "lucide-react";
+import { BookOpen, Copy, Link2, Plus, Unlink } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
 	ActionContextMenu,
 	type ContextAction,
 } from "@/components/action-context-menu";
+import { useObraActions } from "@/components/obra-actions";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { copyText } from "@/lib/clipboard";
+import { parseFileName } from "@/lib/reading/matching";
 
 export function ReadingDocuments() {
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
 	const linkDocument = useMutation(convexApi.reading.linkDocument);
 	const navigate = useNavigate();
+	const { openAdd } = useObraActions();
 	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
 	const [updatingDocumentId, setUpdatingDocumentId] =
 		useState<Id<"readingDocuments"> | null>(null);
@@ -99,31 +102,18 @@ export function ReadingDocuments() {
 
 	return (
 		<section className="space-y-4">
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-						Fuente importada
-					</p>
-					<h2 className="font-serif text-2xl font-semibold">
-						Documentos de lectura
-					</h2>
-					<p className="mt-1 text-sm text-muted-foreground">
-						Relaciona cada archivo importado con una obra de tu biblioteca.
-					</p>
-				</div>
-				<div className="flex items-center gap-3">
-					<span className="text-sm text-muted-foreground">
-						{unlinkedCount ?? "…"} sin vincular
-					</span>
-					<Button
-						variant="outline"
-						size="sm"
-						className="rounded-none"
-						onClick={() => setOnlyUnlinked((current) => !current)}
-					>
-						{onlyUnlinked ? "Ver todos" : "Ver solo pendientes"}
-					</Button>
-				</div>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<span className="text-sm text-muted-foreground">
+					{unlinkedCount ?? "…"} sin vincular
+				</span>
+				<Button
+					variant="outline"
+					size="sm"
+					className="rounded-none"
+					onClick={() => setOnlyUnlinked((current) => !current)}
+				>
+					{onlyUnlinked ? "Ver todos" : "Ver solo pendientes"}
+				</Button>
 			</div>
 
 			{message && (
@@ -177,9 +167,26 @@ export function ReadingDocuments() {
 										Sugerencia:{" "}
 										<span className="text-foreground">
 											{document.suggestion.title}
-										</span>{" "}
-										({Math.round(document.suggestion.score * 100)}%)
+										</span>
 									</p>
+								)}
+								{!document.obraId && (
+									<Button
+										type="button"
+										variant="outline"
+										size="sm"
+										className="rounded-none"
+										onClick={() =>
+											openAdd({
+												query: parseFileName(document.sourcePath).title,
+												onAdded: (obraId) =>
+													void handleLinkDocument(document._id, obraId),
+											})
+										}
+									>
+										<Plus />
+										Agregar a la biblioteca
+									</Button>
 								)}
 								<label className="block text-xs uppercase tracking-[0.12em] text-muted-foreground">
 									Obra relacionada

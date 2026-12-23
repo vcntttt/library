@@ -120,10 +120,8 @@ Configurar en `.env.local` o copiar desde `.env.example`:
 - `ALFRED_NOTIFY_URL`
 - `READING_BOOKS_PATH` (ruta absoluta a la carpeta `Books` sincronizada con
   KOReader en el servidor)
-- `OBSIDIAN_VAULT_PATH` (ruta absoluta al vault de Obsidian sincronizado en el
-  servidor)
 - `READING_INTEGRATION_OWNER_ID` (ID de usuario Convex autorizado para acceder
-  a las rutas privadas de lectura y al vault)
+  a las rutas privadas de lectura)
 - `READING_SYNC_MAX_FILES` (opcional, máximo de libros inspeccionados por
   sincronización; por defecto 500)
 - `READING_SYNC_SECRET` (secreto del job externo que llama al sync automático)
@@ -178,7 +176,6 @@ El contenedor necesita estas variables:
 - `ALFRED_NOTIFY_SECRET`
 - `ALFRED_NOTIFY_URL`
 - `READING_BOOKS_PATH`
-- `OBSIDIAN_VAULT_PATH`
 - `READING_INTEGRATION_OWNER_ID`
 - `READING_SYNC_MAX_FILES` (opcional)
 - `READING_SYNC_SECRET`
@@ -236,8 +233,6 @@ Variables viejas para eliminar del deploy:
 - La base de datos guarda estructura
 - El texto libre guarda pensamiento
 - Datos exportables, respaldables y legibles por humanos (sin lock-in)
-- El contenido de las ideas vive en Markdown; Convex guarda su índice y agenda
-  FSRS.
 
 Export/import estructurado sigue siendo una posibilidad futura, pero la migración actual empezó con datos limpios en Convex.
 
@@ -255,7 +250,7 @@ Aplicación web privada multiusuario en evolución constante; varias personas la
 Estado actual de trabajo:
 
 - `manga` es el tipo priorizado para uso diario, con el flujo de alta, detalle, progreso y notificaciones pulido.
-- La integración de lectura KOReader está completa: sync automático, editor contextual EPUB y reseñas pendientes.
+- La integración de lectura KOReader importa y enlaza sola: subrayados sin cola de revisión, editor contextual EPUB y reseñas pendientes.
 - La documentación de contexto del proyecto vive en [docs/project-context.md](docs/project-context.md).
 
 ## Roadmap (corto)

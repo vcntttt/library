@@ -1,3 +1,4 @@
+import type { Id } from "@convex/_generated/dataModel";
 import { useState } from "react";
 import { FinalStep } from "@/components/add-obra/final-step";
 import { MetadataSearch } from "@/components/add-obra/metadata-search";
@@ -35,15 +36,32 @@ const metadataSourceByType: Record<
 	manhwa: "manhwaweb",
 };
 
+// Abre directo en la búsqueda de un libro y avisa qué obra quedó en la biblioteca.
+export interface AddObraSeed {
+	query: string;
+	onAdded: (obraId: Id<"obras">) => void;
+}
+
 interface AddObraDialogProps {
+	seed?: AddObraSeed;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
 
-export function AddObraDialog({ open, onOpenChange }: AddObraDialogProps) {
-	const [step, setStep] = useState<1 | 2 | 3>(1);
-	const [activeType, setActiveType] = useState<ObraType | "">("");
-	const metadata = useObraMetadata({ open, activeType });
+export function AddObraDialog({
+	seed,
+	open,
+	onOpenChange,
+}: AddObraDialogProps) {
+	const [step, setStep] = useState<1 | 2 | 3>(seed ? 2 : 1);
+	const [activeType, setActiveType] = useState<ObraType | "">(
+		seed ? "book" : "",
+	);
+	const metadata = useObraMetadata({
+		open,
+		activeType,
+		initialQuery: seed?.query,
+	});
 
 	const metadataSourceLabel = activeType
 		? metadataSourceLabels[metadataSourceByType[activeType]]
@@ -122,6 +140,7 @@ export function AddObraDialog({ open, onOpenChange }: AddObraDialogProps) {
 							setStep(2);
 						}}
 						onDone={() => handleOpenChange(false)}
+						onAdded={seed?.onAdded}
 					/>
 				)}
 			</DialogContent>
