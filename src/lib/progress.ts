@@ -29,6 +29,17 @@ export function formatProgressValue(
 	return value.toLocaleString();
 }
 
+export function formatProgressSummary(
+	current: number,
+	total: number,
+	obra: Pick<Obra, "type" | "format">,
+) {
+	const range = `${formatProgressValue(current, obra)} / ${formatProgressValue(total, obra)}`;
+	if (isAudiobook(obra)) return range;
+	const unitLabel = getProgressUnitLabel(obra);
+	return unitLabel ? `${range} ${unitLabel}` : range;
+}
+
 export function formatProgressRemaining(
 	current: number,
 	total: number,

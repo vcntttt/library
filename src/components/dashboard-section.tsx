@@ -1,43 +1,70 @@
+import { useState } from "react";
 import type { Obra } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ObraCard } from "./obra-card";
 
 interface DashboardSectionProps {
-	title: string;
+	id?: string;
+	title?: string;
 	obras: Obra[];
-	variant?: "default" | "compact" | "grid";
+	variant?: "default" | "compact" | "grid" | "poster";
+	previewLimit?: number;
 	emptyMessage?: string;
 	getSecondaryText?: (obra: Obra) => string | undefined;
 	className?: string;
 }
 
+const GRID_VARIANT_CLASSES: Record<
+	NonNullable<DashboardSectionProps["variant"]>,
+	string
+> = {
+	poster: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5",
+	default: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
+	grid: "grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5",
+	compact: "grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2",
+};
+
 export function DashboardSection({
+	id,
 	title,
 	obras,
 	variant = "default",
-	emptyMessage = "No hay nada aun",
+	previewLimit,
+	emptyMessage = "No hay nada aún.",
 	getSecondaryText,
 	className,
 }: DashboardSectionProps) {
+	const [expanded, setExpanded] = useState(false);
+	const canExpand = previewLimit !== undefined && obras.length > previewLimit;
+	const visibleObras =
+		canExpand && !expanded ? obras.slice(0, previewLimit) : obras;
+
 	return (
-		<section className={cn("space-y-4", className)}>
-			<div className="flex items-baseline justify-between">
-				<h2 className="font-serif text-2xl">{title}</h2>
-				<span className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-					{obras.length} obras
-				</span>
-			</div>
-			{obras.length > 0 ? (
-				<div
-					className={cn(
-						variant === "default"
-							? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-							: variant === "grid"
-								? "grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-								: "flex flex-col gap-3",
+		<section id={id} className={cn("space-y-3.5 scroll-mt-20", className)}>
+			{title && (
+				<div className="flex items-baseline justify-between gap-4">
+					<div className="flex items-baseline gap-2">
+						<h2 className="font-serif text-lg font-medium tracking-tight text-foreground sm:text-xl">
+							{title}
+						</h2>
+						<span className="text-xs tabular-nums text-muted-foreground">
+							{obras.length}
+						</span>
+					</div>
+					{canExpand && (
+						<button
+							type="button"
+							onClick={() => setExpanded((prev) => !prev)}
+							className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+						>
+							{expanded ? "Ver menos" : `Ver todas (${obras.length})`}
+						</button>
 					)}
-				>
-					{obras.map((obra) => (
+				</div>
+			)}
+			{visibleObras.length > 0 ? (
+				<div className={GRID_VARIANT_CLASSES[variant]}>
+					{visibleObras.map((obra) => (
 						<ObraCard
 							key={obra.id}
 							obra={obra}
@@ -47,7 +74,7 @@ export function DashboardSection({
 					))}
 				</div>
 			) : (
-				<div className="border border-dashed border-border bg-card py-8 text-center">
+				<div className="rounded-lg bg-muted/40 py-8 text-center">
 					<p className="text-sm text-muted-foreground">{emptyMessage}</p>
 				</div>
 			)}

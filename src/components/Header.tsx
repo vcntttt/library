@@ -10,33 +10,33 @@ export default function Header() {
 	const navItems = useNavItems();
 
 	return (
-		<header className="sticky top-0 z-50 w-full border-b border-border/80 bg-background/90 backdrop-blur-sm">
-			<div className="container mx-auto flex min-h-16 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 lg:py-0">
+		<header className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/90 backdrop-blur-sm">
+			<div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:py-0">
 				<Link
 					to="/"
-					className="mr-auto flex items-center gap-3"
+					className="mr-auto flex items-center gap-2.5"
 					aria-label="Ir al inicio de Biblioteca"
 				>
 					<img
 						src="/logo.png"
 						alt=""
-						className="h-9 w-9 rounded-xl object-cover shadow-sm"
+						className="h-8 w-8 rounded-lg object-cover shadow-xs"
 					/>
-					<h1 className="font-serif text-xl font-semibold tracking-tight">
+					<span className="font-serif text-lg font-semibold tracking-tight">
 						Biblioteca
-					</h1>
+					</span>
 				</Link>
 
-				<nav className="order-last flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:gap-x-6 lg:order-none lg:w-auto">
+				<nav className="order-last flex w-full flex-wrap items-center gap-1 lg:order-none lg:w-auto">
 					{navItems.map((item) => (
 						<Link
 							key={item.to}
 							to={item.to}
 							className={cn(
-								"text-sm transition-colors sm:tracking-wide pb-1 border-b-2",
+								"rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors duration-150",
 								item.isActive(pathname)
-									? "border-primary text-foreground"
-									: "border-transparent text-muted-foreground hover:text-foreground",
+									? "bg-secondary text-foreground"
+									: "text-muted-foreground hover:bg-secondary/50 hover:text-foreground",
 							)}
 						>
 							{item.label}

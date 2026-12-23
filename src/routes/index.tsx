@@ -2,6 +2,7 @@ import { api as convexApi } from "@convex/_generated/api";
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
+import { useId } from "react";
 import { AddObraButton } from "@/components/add-obra-button";
 import { DashboardSection } from "@/components/dashboard-section";
 import { PendingReviewSection } from "@/components/pending-review-section";
@@ -45,49 +46,31 @@ function DashboardPage() {
 	return <DashboardAuthed />;
 }
 
+const SECTION_PREVIEW_LIMIT = 6;
+
 function DashboardPageSkeleton() {
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-6xl px-6 py-10 space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between border-b border-border pb-4">
-					<div className="space-y-3 max-w-2xl">
-						<Skeleton className="h-3 w-32 rounded-none" />
-						<Skeleton className="h-10 w-52 sm:w-64 rounded-none" />
-						<Skeleton className="h-4 w-80 max-w-full rounded-none" />
+		<div className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-8">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-2">
+						<Skeleton className="h-8 w-44 rounded-md" />
+						<Skeleton className="h-4 w-64 rounded-md" />
 					</div>
-					<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-						<Skeleton className="h-8 w-28 rounded-none" />
-						<Skeleton className="h-10 w-36 rounded-none" />
-					</div>
+					<Skeleton className="h-9 w-32 rounded-full" />
 				</div>
 
-				<div className="grid grid-cols-3 gap-3 sm:gap-8">
-					{["s1", "s2", "s3"].map((key) => (
-						<div
-							key={key}
-							className="border-l border-border pl-3 sm:pl-6 space-y-1"
-						>
-							<Skeleton className="h-3 w-24 rounded-none" />
-							<Skeleton className="h-8 w-10 rounded-none" />
+				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+					{["p1", "p2", "p3", "p4", "p5"].map((key) => (
+						<div key={key} className="space-y-2.5">
+							<Skeleton className="aspect-[2/3] w-full rounded-lg" />
+							<div className="space-y-1.5">
+								<Skeleton className="h-3 w-14 rounded-md" />
+								<Skeleton className="h-4 w-4/5 rounded-md" />
+								<Skeleton className="h-3 w-3/5 rounded-md" />
+							</div>
 						</div>
 					))}
-				</div>
-
-				<div className="space-y-4">
-					<Skeleton className="h-5 w-24 rounded-none" />
-					<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{["c1", "c2", "c3"].map((key) => (
-							<div key={key} className="border border-border bg-card p-4">
-								<div className="flex gap-4">
-									<Skeleton className="h-24 w-16 rounded-none shrink-0" />
-									<div className="min-w-0 flex-1 space-y-2">
-										<Skeleton className="h-4 w-3/4 rounded-none" />
-										<Skeleton className="h-3 w-1/2 rounded-none" />
-									</div>
-								</div>
-							</div>
-						))}
-					</div>
 				</div>
 			</div>
 		</div>
@@ -95,6 +78,7 @@ function DashboardPageSkeleton() {
 }
 
 function DashboardAuthed() {
+	const baseId = useId();
 	const docs = useQuery(convexApi.obras.list, {});
 	if (docs === undefined) {
 		return <DashboardPageSkeleton />;
@@ -113,83 +97,125 @@ function DashboardAuthed() {
 				Number(Boolean(b.recommendedBy)) - Number(Boolean(a.recommendedBy))
 			);
 		});
-	const finished = obras.filter((w) => w.status === "finished");
+	const finished = obras
+		.filter((w) => w.status === "finished")
+		.sort(
+			(a, b) =>
+				(b.finishedAt ?? b.updatedAt ?? 0) - (a.finishedAt ?? a.updatedAt ?? 0),
+		);
+
+	const sectionIds = {
+		emision: `${baseId}-emision`,
+		pendiente: `${baseId}-pendiente`,
+		pausadas: `${baseId}-pausadas`,
+		terminadas: `${baseId}-terminadas`,
+	};
+
+	const summaryLinks = [
+		{
+			id: sectionIds.pendiente,
+			count: backlog.length,
+			label: backlog.length === 1 ? "pendiente" : "pendientes",
+		},
+		{
+			id: sectionIds.terminadas,
+			count: finished.length,
+			label: finished.length === 1 ? "terminada" : "terminadas",
+		},
+		{
+			id: sectionIds.pausadas,
+			count: paused.length,
+			label: paused.length === 1 ? "pausada" : "pausadas",
+		},
+		{
+			id: sectionIds.emision,
+			count: followingOngoing.length,
+			label: "en emisión",
+		},
+	].filter((stat) => stat.count > 0);
 
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-6xl px-6 py-10 space-y-14 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				{/* Hero stats */}
-				<section className="space-y-6">
-					<div className="flex flex-col gap-4 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-						<div className="space-y-2">
-							<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-								Biblioteca privada
-							</p>
-							<h1 className="font-serif text-4xl font-medium leading-tight tracking-tight sm:text-5xl">
-								{activelyWatching.length} obras en progreso
-							</h1>
-						</div>
-						<div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-							<AddObraButton />
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-8">
+				<section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-1">
+						<h1 className="font-serif text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
+							Viendo ahora
+						</h1>
+						<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
+							<span>
+								<span className="font-medium text-foreground">
+									{activelyWatching.length}
+								</span>{" "}
+								en curso
+							</span>
+							{summaryLinks.map((stat) => (
+								<a
+									key={stat.id}
+									href={`#${stat.id}`}
+									className="transition-colors duration-150 hover:text-foreground"
+								>
+									<span className="font-medium text-foreground">
+										{stat.count}
+									</span>{" "}
+									{stat.label}
+								</a>
+							))}
 						</div>
 					</div>
-
-					<div className="grid grid-cols-3 gap-3 sm:gap-8">
-						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
-								Pendientes
-							</p>
-							<p className="font-serif text-3xl mt-1">{backlog.length}</p>
-						</div>
-						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
-								Terminadas
-							</p>
-							<p className="font-serif text-3xl mt-1">{finished.length}</p>
-						</div>
-						<div className="border-l border-border pl-3 sm:pl-6">
-							<p className="text-xs text-muted-foreground sm:uppercase sm:tracking-[0.16em]">
-								Pausadas
-							</p>
-							<p className="font-serif text-3xl mt-1">{paused.length}</p>
-						</div>
+					<div className="flex items-center">
+						<AddObraButton />
 					</div>
 				</section>
 
 				<PendingReviewSection />
 
 				<DashboardSection
-					title="Viendo ahora"
 					obras={activelyWatching}
-					variant="default"
+					variant="poster"
 					emptyMessage="Empieza algo nuevo agregando una obra."
 				/>
+
 				{followingOngoing.length > 0 && (
 					<DashboardSection
+						id={sectionIds.emision}
 						title="Siguiendo en emisión"
 						obras={followingOngoing}
 						variant="compact"
+						previewLimit={SECTION_PREVIEW_LIMIT}
 					/>
 				)}
-				<DashboardSection
-					title="Pendiente"
-					obras={backlog}
-					variant="compact"
-					emptyMessage="No tienes nada pendiente."
-				/>
-				<DashboardSection
-					title="Pausadas"
-					obras={paused}
-					variant="compact"
-					emptyMessage="No tienes obras pausadas."
-				/>
-				<DashboardSection
-					title="Terminadas"
-					obras={finished}
-					variant="compact"
-					emptyMessage="Aún no terminas nada."
-				/>
+
+				{backlog.length > 0 && (
+					<DashboardSection
+						id={sectionIds.pendiente}
+						title="Pendiente"
+						obras={backlog}
+						variant="compact"
+						previewLimit={SECTION_PREVIEW_LIMIT}
+					/>
+				)}
+
+				{paused.length > 0 && (
+					<DashboardSection
+						id={sectionIds.pausadas}
+						title="Pausadas"
+						obras={paused}
+						variant="compact"
+						previewLimit={SECTION_PREVIEW_LIMIT}
+					/>
+				)}
+
+				{finished.length > 0 && (
+					<DashboardSection
+						id={sectionIds.terminadas}
+						title="Terminadas"
+						obras={finished}
+						variant="compact"
+						previewLimit={SECTION_PREVIEW_LIMIT}
+					/>
+				)}
 			</div>
-		</div>
+		</main>
 	);
 }

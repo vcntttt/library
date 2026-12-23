@@ -10,5 +10,5 @@ export async function login(page: Page) {
 	await page.getByRole("button", { name: "Entrar" }).click();
 
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByText("Biblioteca privada")).toBeVisible();
+	await expect(page.getByText("Viendo ahora", { exact: true })).toBeVisible();
 }

@@ -12,17 +12,17 @@ export function AddObraButton({
 	const isFab = variant === "fab";
 	return (
 		<Button
-			size={isFab ? "icon-lg" : "lg"}
+			size={isFab ? "icon-lg" : "default"}
 			className={
 				isFab
-					? "group size-14 rounded-full shadow-lg shadow-primary/30 transition-[box-shadow,scale,translate,background-color] hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40"
-					: "group h-10 gap-2 rounded-full px-4 font-semibold shadow-md shadow-primary/25 transition-[box-shadow,scale,translate,background-color] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-primary/30"
+					? "group size-14 rounded-full shadow-lg shadow-primary/30 transition-[box-shadow,scale,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40"
+					: "group h-9 gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-sm shadow-primary/20 transition-[box-shadow,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/25"
 			}
 			aria-label="Agregar nueva obra"
 			onClick={openAdd}
 		>
 			<Plus
-				className={`${isFab ? "size-5" : "size-4"} transition-transform group-hover:rotate-90`}
+				className={`${isFab ? "size-5" : "size-3.5"} transition-transform duration-150 group-hover:rotate-90`}
 			/>
 			{!isFab && "Agregar obra"}
 		</Button>

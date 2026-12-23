@@ -12,35 +12,33 @@ export function PendingReviewSection() {
 	if (reviews === undefined || reviews.length === 0) return null;
 
 	return (
-		<section className="space-y-4 border border-primary/40 bg-primary/5 p-5">
-			<div className="flex items-end justify-between gap-4">
-				<div>
-					<p className="text-xs uppercase tracking-[0.16em] text-primary">
-						Pendiente editorial
-					</p>
-					<h2 className="font-serif text-2xl font-semibold">
-						{reviews.length === 1
-							? "Una reseña espera tu atención"
-							: `${reviews.length} reseñas esperan tu atención`}
-					</h2>
-				</div>
-				<Link to="/lectura" className="text-sm underline underline-offset-4">
+		<section className="space-y-3 rounded-lg bg-primary/8 px-4 py-3.5">
+			<div className="flex items-baseline justify-between gap-4">
+				<h2 className="font-serif text-lg font-medium tracking-tight text-foreground">
+					{reviews.length === 1
+						? "Una reseña pendiente"
+						: `${reviews.length} reseñas pendientes`}
+				</h2>
+				<Link
+					to="/lectura"
+					className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+				>
 					Ir a Lectura
 				</Link>
 			</div>
-			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
 				{reviews.map((obra) => (
 					<ObraContextMenu key={obra.id} obra={obra}>
-						<div className="flex items-center justify-between gap-3 border border-border bg-card p-4">
+						<div className="flex items-center justify-between gap-3 rounded-md bg-background/70 px-3 py-2 transition-colors duration-150 hover:bg-background">
 							<div className="min-w-0">
-								<p className="truncate font-medium">{obra.title}</p>
-								<p className="mt-1 text-xs text-muted-foreground">
-									Obra terminada
+								<p className="truncate text-sm font-medium text-foreground">
+									{obra.title}
 								</p>
 							</div>
 							<Button
 								size="sm"
-								className="shrink-0 rounded-none"
+								variant="secondary"
+								className="h-7 shrink-0 rounded-md px-2.5 text-xs"
 								onClick={() => openReview(obra)}
 							>
 								Escribir

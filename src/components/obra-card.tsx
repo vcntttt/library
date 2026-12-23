@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
 import { getObraMetaLine } from "@/lib/metadata/format";
+import { formatProgressSummary, isAudiobook } from "@/lib/progress";
 import type { Obra } from "@/lib/types";
 import { normalizeReadingUrl } from "@/lib/url";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ import { TypeBadge } from "./type-badge";
 
 interface ObraCardProps {
 	obra: Obra;
-	variant?: "default" | "compact" | "grid";
+	variant?: "default" | "compact" | "grid" | "poster";
 	secondaryText?: string;
 	className?: string;
 }
@@ -37,9 +38,120 @@ export function ObraCard(props: ObraCardProps) {
 		metaLine: getObraMetaLine(obra),
 		readingUrl: normalizeReadingUrl(obra.readingUrl),
 	};
+	if (variant === "poster") return <PosterObraCard {...viewProps} />;
 	if (variant === "grid") return <GridObraCard {...viewProps} />;
 	if (variant === "compact") return <CompactObraCard {...viewProps} />;
 	return <DefaultObraCard {...viewProps} />;
+}
+
+function getCardSubtitle(obra: Obra, metaLine?: string) {
+	const cleanedMeta =
+		metaLine && isAudiobook(obra)
+			? metaLine.replace(/^Audiolibro(?:\s*•\s*)?/i, "").trim() || undefined
+			: metaLine;
+	return [obra.creator, cleanedMeta].filter(Boolean).join(" · ") || undefined;
+}
+
+function PosterProgressOverlay({ obra }: { obra: Obra }) {
+	const progress = obra.progress;
+	if (!progress) return null;
+	const percentage =
+		progress.total > 0
+			? Math.min((progress.current / progress.total) * 100, 100)
+			: 0;
+
+	return (
+		<>
+			<div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+			<div className="pointer-events-none absolute inset-x-2.5 bottom-2.5 space-y-1.5">
+				<p className="truncate text-xs font-medium tabular-nums text-white/95">
+					{formatProgressSummary(progress.current, progress.total, obra)}
+				</p>
+				<div className="h-1 w-full overflow-hidden rounded-full bg-white/30">
+					<div
+						className="h-full rounded-full bg-primary transition-[width] duration-200"
+						style={{ width: `${percentage}%` }}
+					/>
+				</div>
+			</div>
+		</>
+	);
+}
+
+function PosterObraCard({
+	obra,
+	className,
+	showProgress,
+	metaLine,
+	readingUrl,
+}: CardViewProps) {
+	const subtitle = obra.creator || getCardSubtitle(obra, metaLine);
+
+	return (
+		<ObraContextMenu obra={obra}>
+			<article
+				className={cn("group relative flex flex-col gap-2.5", className)}
+			>
+				<div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted shadow-sm transition-[transform,box-shadow] duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
+					{obra.coverUrl ? (
+						<img
+							src={obra.coverUrl}
+							alt={`Portada de ${obra.title}`}
+							className="h-full w-full object-cover"
+							loading="lazy"
+						/>
+					) : (
+						<div className="flex h-full items-center justify-center px-3 text-center text-xs text-muted-foreground">
+							Sin portada
+						</div>
+					)}
+					{showProgress && <PosterProgressOverlay obra={obra} />}
+					{readingUrl && (
+						<a
+							href={readingUrl}
+							target="_blank"
+							rel="noreferrer"
+							className="absolute right-2 top-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs transition-[opacity,transform,background-color,color] duration-150 hover:bg-primary hover:text-primary-foreground focus-visible:translate-y-0 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:translate-y-0.5 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+						>
+							Leer
+							<ExternalLink className="size-3" />
+						</a>
+					)}
+				</div>
+
+				<div className="min-w-0 space-y-0.5">
+					<div className="flex items-center justify-between gap-1.5">
+						<TypeBadge
+							type={obra.type}
+							format={obra.format}
+							variant="inline"
+							showIcon={false}
+						/>
+						{obra.recommendedBy && (
+							<span className="relative z-10">
+								<RecommendationBadge
+									variant="icon"
+									recommendedBy={obra.recommendedBy}
+								/>
+							</span>
+						)}
+					</div>
+					<Link
+						to="/obra/$obraId"
+						params={{ obraId: obra.id }}
+						className="block min-w-0 after:absolute after:inset-0 focus-visible:outline-none"
+					>
+						<h2 className="truncate font-serif text-sm font-medium leading-snug text-foreground transition-colors duration-150 group-hover:text-primary">
+							{obra.title}
+						</h2>
+					</Link>
+					{subtitle && (
+						<p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+					)}
+				</div>
+			</article>
+		</ObraContextMenu>
+	);
 }
 function GridObraCard({
 	obra,
@@ -127,30 +239,36 @@ function CompactObraCard({
 	className,
 	metaLine,
 }: CardViewProps) {
+	const subtitle = secondaryText ?? getCardSubtitle(obra, metaLine);
+
 	return (
 		<ObraContextMenu obra={obra}>
 			<Link
 				to="/obra/$obraId"
 				params={{ obraId: obra.id }}
 				className={cn(
-					"group flex w-full items-center justify-between border-b border-border py-3 transition-colors hover:border-primary",
+					"group -mx-2.5 flex items-center justify-between gap-3 rounded-md px-2.5 py-2 transition-colors duration-150 hover:bg-muted/60",
 					className,
 				)}
 			>
-				<div className="flex flex-1 items-center gap-3 min-w-0">
-					{obra.coverUrl && (
-						<div className="h-10 w-7 shrink-0 overflow-hidden bg-background">
+				<div className="flex min-w-0 flex-1 items-center gap-3">
+					<div className="h-11 w-8 shrink-0 overflow-hidden rounded-sm bg-muted">
+						{obra.coverUrl ? (
 							<img
 								src={obra.coverUrl}
 								alt={`Portada de ${obra.title}`}
 								className="h-full w-full object-cover"
 								loading="lazy"
 							/>
-						</div>
-					)}
+						) : (
+							<div className="flex h-full items-center justify-center text-xs text-muted-foreground">
+								—
+							</div>
+						)}
+					</div>
 					<div className="min-w-0 flex-1">
-						<div className="flex items-start justify-between gap-2">
-							<span className="min-w-0 flex-1 truncate font-medium text-card-foreground transition-colors group-hover:text-primary">
+						<div className="flex items-center justify-between gap-2">
+							<span className="min-w-0 flex-1 truncate text-sm font-medium text-card-foreground transition-colors duration-150 group-hover:text-primary">
 								{obra.title}
 							</span>
 							<div className="flex shrink-0 items-center gap-1.5">
@@ -163,19 +281,20 @@ function CompactObraCard({
 								<TypeBadge
 									type={obra.type}
 									format={obra.format}
+									variant="inline"
 									showIcon={false}
 									className="shrink-0"
 								/>
 							</div>
 						</div>
-						{(secondaryText ?? metaLine) && (
-							<span className="block text-sm text-muted-foreground">
-								{secondaryText ?? metaLine}
+						{subtitle && (
+							<span className="block truncate text-xs text-muted-foreground">
+								{subtitle}
 							</span>
 						)}
 					</div>
 				</div>
-				<ChevronRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+				<ChevronRight className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
 			</Link>
 		</ObraContextMenu>
 	);
