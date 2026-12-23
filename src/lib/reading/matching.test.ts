@@ -26,13 +26,17 @@ describe("findObraMatch", () => {
 		],
 		["Siddhartha_ (Spanish Edition) - Hermann Hesse", "siddhartha"],
 		["El Mom Test", "mom"],
+		["El Almanaque de Naval Ravikant", "almanack"],
 	])("reconoce %s", (name, expected) => {
 		expect(findObraMatch(document(name), obras)?._id).toBe(expected);
 	});
 
-	it("no adivina una traducción, otro autor ni entre dos candidatas", () => {
+	it("no adivina otro libro, otro autor ni entre dos candidatas", () => {
 		expect(
-			findObraMatch(document("El Almanaque de Naval Ravikant"), obras),
+			findObraMatch(document("El Almanaque de Elon Musk"), obras),
+		).toBeUndefined();
+		expect(
+			findObraMatch(document("Principito"), [obra("1", "Principles")]),
 		).toBeUndefined();
 		expect(
 			findObraMatch(document("Siddhartha - Otra Persona"), obras),
