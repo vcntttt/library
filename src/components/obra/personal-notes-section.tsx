@@ -32,20 +32,21 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 	}
 
 	return (
-		<section className="space-y-8">
+		<section className="space-y-7">
 			{obra.reviewStatus === "pending" && (
-				<div className="flex flex-wrap items-center justify-between gap-4 border border-primary/40 bg-primary/5 p-5">
+				<div className="flex flex-wrap items-center justify-between gap-4 rounded-lg bg-primary/8 px-4 py-3.5">
 					<div>
-						<p className="text-xs uppercase tracking-[0.2em] text-primary">
+						<p className="text-sm font-medium text-foreground">
 							Reseña pendiente
 						</p>
-						<p className="mt-1 text-sm text-muted-foreground">
+						<p className="mt-0.5 text-xs text-muted-foreground">
 							La obra está terminada. Puedes escribir una reseña cuando quieras.
 						</p>
 					</div>
 					<Button
 						type="button"
-						className="rounded-none"
+						size="sm"
+						className="h-8 rounded-md px-3 text-xs"
 						onClick={() => openReview(obra)}
 					>
 						Escribir reseña
@@ -53,20 +54,18 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 				</div>
 			)}
 			{obra.review && (
-				<div className="border-l-2 border-primary py-1 pl-6">
-					<p className="mb-2 text-xs uppercase tracking-[0.3em] text-muted-foreground">
+				<div className="border-l-2 border-primary py-1 pl-5">
+					<p className="mb-1.5 text-xs font-medium text-muted-foreground">
 						Reseña
 					</p>
-					<p className="whitespace-pre-wrap font-serif text-xl leading-relaxed text-foreground">
+					<p className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-foreground">
 						{obra.review}
 					</p>
 				</div>
 			)}
 			{obra.quotes.length > 0 && (
 				<div className="space-y-3">
-					<p className="mb-3 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-						Citas
-					</p>
+					<p className="text-xs font-medium text-muted-foreground">Citas</p>
 					<div className="grid gap-3 sm:grid-cols-2">
 						{obra.quotes.map((quote) => (
 							<ActionContextMenu
@@ -80,12 +79,12 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 									},
 								]}
 							>
-								<figure className="border border-border bg-card p-4">
-									<blockquote className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-foreground">
+								<figure className="rounded-lg border border-border/70 bg-card p-4">
+									<blockquote className="whitespace-pre-wrap font-serif text-base leading-relaxed text-foreground">
 										{quote.content}
 									</blockquote>
 									{quote.characterName && (
-										<figcaption className="mt-3 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+										<figcaption className="mt-2.5 text-xs text-muted-foreground">
 											{quote.characterName}
 										</figcaption>
 									)}
@@ -96,27 +95,23 @@ export function PersonalNotesSection({ obra }: { obra: Obra }) {
 				</div>
 			)}
 			{dateItems.length > 0 && (
-				<div className="grid gap-3 sm:grid-cols-2">
+				<div className="flex flex-wrap gap-x-8 gap-y-2">
 					{dateItems.map((item) => (
-						<div key={item.label} className="border-l border-border pl-4">
-							<p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-								{item.label}
-							</p>
-							<p className="mt-1 text-sm">{item.value}</p>
+						<div key={item.label}>
+							<p className="text-xs text-muted-foreground">{item.label}</p>
+							<p className="mt-0.5 text-sm font-medium">{item.value}</p>
 						</div>
 					))}
 				</div>
 			)}
 			{obra.tags.length > 0 && (
 				<div className="space-y-2">
-					<p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-						Etiquetas
-					</p>
-					<div className="flex flex-wrap gap-2">
+					<p className="text-xs font-medium text-muted-foreground">Etiquetas</p>
+					<div className="flex flex-wrap gap-1.5">
 						{obra.tags.map((tag) => (
 							<span
 								key={tag}
-								className="border-b border-border pb-0.5 text-xs text-muted-foreground"
+								className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
 							>
 								{tag}
 							</span>

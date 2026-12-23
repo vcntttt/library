@@ -66,20 +66,17 @@ function LoginPage() {
 	}
 
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="container mx-auto max-w-md p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<div className="rounded-xl border border-border/60 bg-card/70 p-4 md:p-6 shadow-sm space-y-4">
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-md px-4 py-10 sm:py-14">
+				<div className="space-y-5 rounded-lg border border-border/70 bg-card p-6 shadow-xs">
 					<form.Subscribe selector={(state) => state.values.mode}>
 						{(mode) => (
 							<>
-								<div className="space-y-2">
-									<p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
-										Acceso privado
-									</p>
-									<h1 className="text-2xl font-semibold tracking-tight font-serif">
+								<div className="space-y-1">
+									<h1 className="font-serif text-2xl font-medium tracking-tight">
 										{mode === "signup" ? "Crear cuenta" : "Iniciar sesión"}
 									</h1>
-									<p className="text-sm text-muted-foreground">
+									<p className="text-xs text-muted-foreground">
 										La biblioteca es privada. Necesitas una cuenta para entrar.
 									</p>
 								</div>
@@ -199,34 +196,33 @@ function LoginPage() {
 					</form.Subscribe>
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }
 
 function LoginPageSkeleton() {
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="container mx-auto max-w-md p-4 md:p-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<div className="rounded-xl border border-border/60 bg-card/70 p-4 md:p-6 shadow-sm space-y-4">
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-md px-4 py-10 sm:py-14">
+				<div className="space-y-5 rounded-lg border border-border/70 bg-card p-6 shadow-xs">
 					<div className="space-y-2">
-						<Skeleton className="h-3 w-28" />
-						<Skeleton className="h-8 w-44" />
-						<Skeleton className="h-4 w-72 max-w-full" />
+						<Skeleton className="h-7 w-40 rounded-md" />
+						<Skeleton className="h-4 w-64 max-w-full rounded-md" />
 					</div>
 					<div className="space-y-4">
 						<div className="space-y-2">
-							<Skeleton className="h-4 w-20" />
-							<Skeleton className="h-10 w-full rounded-md" />
+							<Skeleton className="h-4 w-20 rounded-md" />
+							<Skeleton className="h-9 w-full rounded-md" />
 						</div>
 						<div className="space-y-2">
-							<Skeleton className="h-4 w-24" />
-							<Skeleton className="h-10 w-full rounded-md" />
+							<Skeleton className="h-4 w-24 rounded-md" />
+							<Skeleton className="h-9 w-full rounded-md" />
 						</div>
-						<Skeleton className="h-10 w-full rounded-md" />
+						<Skeleton className="h-9 w-full rounded-md" />
 					</div>
-					<Skeleton className="h-4 w-44" />
+					<Skeleton className="h-4 w-44 rounded-md" />
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }

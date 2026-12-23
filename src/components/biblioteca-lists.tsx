@@ -94,10 +94,10 @@ export function BibliotecaDesktopList({
 		Number(visibleColumns.status) +
 		Number(visibleColumns.reading);
 	return (
-		<div className="hidden border border-border bg-card shadow-sm overflow-hidden sm:block">
+		<div className="hidden overflow-hidden rounded-lg border border-border/70 bg-card sm:block">
 			<Table>
 				<TableHeader>
-					<TableRow className="bg-muted hover:bg-muted">
+					<TableRow className="bg-muted/50 hover:bg-muted/50">
 						<TableHead className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
 							<button
 								type="button"

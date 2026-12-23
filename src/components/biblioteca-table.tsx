@@ -63,7 +63,7 @@ export function BibliotecaTable({
 				sort={sort}
 				onSort={(key) => setSort(toggleSort(sort, key))}
 			/>
-			<p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
+			<p className="text-xs tabular-nums text-muted-foreground">
 				{isLoading
 					? "Cargando obras..."
 					: `Mostrando ${filteredObras.length} de ${obras.length} obras`}

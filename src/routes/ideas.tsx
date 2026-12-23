@@ -227,20 +227,18 @@ function IdeasAuthed() {
 	};
 
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-7xl space-y-8 px-6 py-10">
-				<header className="flex flex-col gap-5 border-b border-border pb-5 lg:flex-row lg:items-end lg:justify-between">
-					<div className="space-y-2">
-						<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-							Obsidian
-						</p>
-						<h1 className="font-serif text-4xl font-semibold">Ideas</h1>
-						<p className="max-w-2xl text-sm text-muted-foreground">
-							Un lienzo libre para conectar lecturas, citas, anotaciones y
-							cualquier otra idea.
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+				<header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+					<div className="space-y-1">
+						<h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
+							Ideas
+						</h1>
+						<p className="max-w-2xl text-xs text-muted-foreground">
+							Lienzo libre en Obsidian para conectar lecturas, citas y notas.
 						</p>
 					</div>
-					<div className="flex flex-wrap gap-2">
+					<div className="flex flex-wrap items-center gap-2">
 						<Input
 							value={newTitle}
 							onChange={(event) =>
@@ -250,7 +248,7 @@ function IdeasAuthed() {
 								})
 							}
 							placeholder="Título de idea"
-							className="rounded-none sm:w-52"
+							className="h-9 rounded-md sm:w-52"
 							onKeyDown={(event) => {
 								if (event.key === "Enter") void handleCreate();
 							}}
@@ -258,7 +256,8 @@ function IdeasAuthed() {
 						<Button
 							onClick={handleCreate}
 							disabled={isBusy || !newTitle.trim()}
-							className="rounded-none"
+							size="sm"
+							className="h-9 rounded-md px-3 text-xs font-medium"
 						>
 							Nueva idea
 						</Button>
@@ -266,7 +265,8 @@ function IdeasAuthed() {
 							onClick={handleSync}
 							disabled={isBusy}
 							variant="outline"
-							className="rounded-none"
+							size="sm"
+							className="h-9 rounded-md px-3 text-xs font-medium"
 						>
 							Sincronizar vault
 						</Button>
@@ -274,13 +274,13 @@ function IdeasAuthed() {
 				</header>
 
 				{message && (
-					<div className="border border-border bg-card px-4 py-3 text-sm">
+					<div className="rounded-lg bg-muted/60 px-4 py-3 text-sm">
 						<p>{message}</p>
 						{conflictFile && (
 							<Button
 								variant="outline"
 								size="sm"
-								className="mt-3 rounded-none"
+								className="mt-3 rounded-md"
 								onClick={loadConflictVersion}
 							>
 								Cargar versión del vault
@@ -315,6 +315,6 @@ function IdeasAuthed() {
 					/>
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }

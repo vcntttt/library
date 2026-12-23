@@ -56,8 +56,8 @@ export function ObraAuthed({ id }: { id: ObraId }) {
 
 	return (
 		<ObraContextMenu obra={obra} scope="page">
-			<div className="min-h-[calc(100vh-4rem)]">
-				<div className="mx-auto max-w-6xl px-6 py-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+			<main className="min-h-[calc(100vh-3.5rem)]">
+				<div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
 					<ObraActionBar
 						obra={obra}
 						onDelete={() => requestDelete(obra)}
@@ -73,7 +73,7 @@ export function ObraAuthed({ id }: { id: ObraId }) {
 						technicalItems={technicalItems}
 					/>
 				</div>
-			</div>
+			</main>
 		</ObraContextMenu>
 	);
 }

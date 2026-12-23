@@ -70,113 +70,110 @@ export function LibraryToolbar({
 	const activeFiltersCount = typeFilters.length + statusFilters.length;
 	const sortValue = sortValueOf(sort);
 	return (
-		<div className="border border-border bg-card p-4">
-			<div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-				<div className="relative min-w-0 flex-1">
-					<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						aria-label="Buscar obras"
-						placeholder="Buscar por título, autor o recomendación..."
-						value={search}
-						onChange={(e) => setSearch(e.target.value)}
-						className="h-10 rounded-none border-border bg-background pl-9 text-base shadow-none placeholder:text-muted-foreground focus-visible:ring-primary sm:text-sm"
-					/>
-				</div>
-				<div className="flex shrink-0 flex-wrap items-center gap-2">
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									type="button"
-									variant="outline"
-									className={cn(
-										"h-10 gap-1.5 rounded-none border-border bg-background px-3 text-sm font-normal shadow-none",
-										activeFiltersCount > 0 &&
-											"border-foreground text-foreground",
-									)}
-								/>
-							}
-						>
-							<SlidersHorizontal className="size-4" />
-							Filtros
-							{activeFiltersCount > 0 && (
-								<Badge
-									variant="default"
-									className="h-5 min-w-5 rounded-full px-1.5 text-xs"
-								>
-									{activeFiltersCount}
-								</Badge>
-							)}
-						</DropdownMenuTrigger>
-						<DropdownMenuContent className="w-[260px] rounded-none" align="end">
-							<LibraryFilterGroup
-								label="Tipos"
-								options={typeOptions}
-								selected={typeFilters}
-								counts={typeCounts}
-								onChange={setTypeFilters}
+		<div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+			<div className="relative min-w-0 flex-1">
+				<Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+				<Input
+					aria-label="Buscar obras"
+					placeholder="Buscar por título, autor o recomendación..."
+					value={search}
+					onChange={(e) => setSearch(e.target.value)}
+					className="h-9 rounded-md border-border/70 bg-card pl-9 text-sm shadow-none placeholder:text-muted-foreground focus-visible:ring-primary"
+				/>
+			</div>
+			<div className="flex shrink-0 flex-wrap items-center gap-2">
+				<DropdownMenu>
+					<DropdownMenuTrigger
+						render={
+							<Button
+								type="button"
+								variant="outline"
+								className={cn(
+									"h-9 gap-1.5 rounded-md border-border/70 bg-card px-3 text-xs font-medium shadow-none",
+									activeFiltersCount > 0 && "border-primary/50 text-foreground",
+								)}
 							/>
-							<DropdownMenuSeparator />
-							<LibraryFilterGroup
-								label="Estados"
-								options={statusOptions}
-								selected={statusFilters}
-								counts={statusCounts}
-								onChange={setStatusFilters}
-							/>
-							{activeFiltersCount > 0 && (
-								<>
-									<DropdownMenuSeparator />
-									<DropdownMenuItem
-										onClick={() => {
-											onFiltersChange({ types: [], statuses: [] });
-										}}
-										className="h-9 rounded-none text-sm text-muted-foreground"
-									>
-										<X className="mr-1.5 size-3.5" />
-										Limpiar todos los filtros
-									</DropdownMenuItem>
-								</>
-							)}
-						</DropdownMenuContent>
-					</DropdownMenu>
-					<Select
-						value={sortValue}
-						onValueChange={(value) => {
-							if (!value) return;
-							const [key, direction] = value.split(":") as [SortKey, SortDir];
-							onSortChange({ key, dir: direction });
-						}}
+						}
 					>
-						<SelectTrigger
-							aria-label="Ordenar obras"
-							className="!h-10 w-auto min-w-[200px] rounded-none border-border bg-background px-3 text-sm font-normal shadow-none focus:ring-primary"
-						>
-							<span className="truncate">
-								{sortOptions.find(
-									(option) => sortValueOf(option.sort) === sortValue,
-								)?.label ?? "Ordenar"}
-							</span>
-						</SelectTrigger>
-						<SelectContent className="rounded-none" align="end">
-							{sortOptions.map((option) => (
-								<SelectItem
-									key={sortValueOf(option.sort)}
-									value={sortValueOf(option.sort)}
-								>
-									{option.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
-					{columns && onColumnsChange && (
-						<LibraryColumnsMenu
-							visibleColumns={columns}
-							setVisibleColumns={onColumnsChange}
+						<SlidersHorizontal className="size-3.5" />
+						Filtros
+						{activeFiltersCount > 0 && (
+							<Badge
+								variant="default"
+								className="h-4 min-w-4 rounded-full px-1 text-xs"
+							>
+								{activeFiltersCount}
+							</Badge>
+						)}
+					</DropdownMenuTrigger>
+					<DropdownMenuContent className="w-[260px] rounded-lg" align="end">
+						<LibraryFilterGroup
+							label="Tipos"
+							options={typeOptions}
+							selected={typeFilters}
+							counts={typeCounts}
+							onChange={setTypeFilters}
 						/>
-					)}
-					{children}
-				</div>
+						<DropdownMenuSeparator />
+						<LibraryFilterGroup
+							label="Estados"
+							options={statusOptions}
+							selected={statusFilters}
+							counts={statusCounts}
+							onChange={setStatusFilters}
+						/>
+						{activeFiltersCount > 0 && (
+							<>
+								<DropdownMenuSeparator />
+								<DropdownMenuItem
+									onClick={() => {
+										onFiltersChange({ types: [], statuses: [] });
+									}}
+									className="h-9 rounded-md text-xs text-muted-foreground"
+								>
+									<X className="mr-1.5 size-3.5" />
+									Limpiar todos los filtros
+								</DropdownMenuItem>
+							</>
+						)}
+					</DropdownMenuContent>
+				</DropdownMenu>
+				<Select
+					value={sortValue}
+					onValueChange={(value) => {
+						if (!value) return;
+						const [key, direction] = value.split(":") as [SortKey, SortDir];
+						onSortChange({ key, dir: direction });
+					}}
+				>
+					<SelectTrigger
+						aria-label="Ordenar obras"
+						className="!h-9 w-auto min-w-[190px] rounded-md border-border/70 bg-card px-3 text-xs font-medium shadow-none focus:ring-primary"
+					>
+						<span className="truncate">
+							{sortOptions.find(
+								(option) => sortValueOf(option.sort) === sortValue,
+							)?.label ?? "Ordenar"}
+						</span>
+					</SelectTrigger>
+					<SelectContent className="rounded-lg" align="end">
+						{sortOptions.map((option) => (
+							<SelectItem
+								key={sortValueOf(option.sort)}
+								value={sortValueOf(option.sort)}
+							>
+								{option.label}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+				{columns && onColumnsChange && (
+					<LibraryColumnsMenu
+						visibleColumns={columns}
+						setVisibleColumns={onColumnsChange}
+					/>
+				)}
+				{children}
 			</div>
 		</div>
 	);
@@ -218,7 +215,7 @@ function LibraryFilterGroup<T extends string>({
 					key={option.value}
 					checked={selectedValues.has(option.value)}
 					onCheckedChange={() => onChange(toggleValue(selected, option.value))}
-					className="min-h-9 rounded-none"
+					className="min-h-9 rounded-md"
 				>
 					<span className="flex min-w-0 flex-1 items-center justify-between gap-3">
 						<span className="truncate">{option.label}</span>
@@ -246,15 +243,15 @@ function LibraryColumnsMenu({
 						type="button"
 						variant="outline"
 						className={cn(
-							"h-10 gap-1.5 rounded-none border-border bg-background px-3 text-sm font-normal shadow-none",
+							"h-9 gap-1.5 rounded-md border-border/70 bg-card px-3 text-xs font-medium shadow-none",
 						)}
 					/>
 				}
 			>
-				<Table2 className="size-4" />
+				<Table2 className="size-3.5" />
 				<span className="hidden sm:inline">Columnas</span>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent className="w-[200px] rounded-none" align="end">
+			<DropdownMenuContent className="w-[200px] rounded-lg" align="end">
 				<DropdownMenuGroup>
 					<DropdownMenuLabel className="px-2 py-1.5 text-sm font-medium">
 						Mostrar columnas
@@ -268,7 +265,7 @@ function LibraryColumnsMenu({
 								type: !visibleColumns.type,
 							})
 						}
-						className="min-h-9 rounded-none"
+						className="min-h-9 rounded-md"
 					>
 						Tipo
 					</DropdownMenuCheckboxItem>
@@ -280,7 +277,7 @@ function LibraryColumnsMenu({
 								status: !visibleColumns.status,
 							})
 						}
-						className="min-h-9 rounded-none"
+						className="min-h-9 rounded-md"
 					>
 						Estado
 					</DropdownMenuCheckboxItem>
@@ -292,7 +289,7 @@ function LibraryColumnsMenu({
 								reading: !visibleColumns.reading,
 							})
 						}
-						className="min-h-9 rounded-none"
+						className="min-h-9 rounded-md"
 					>
 						Leer
 					</DropdownMenuCheckboxItem>

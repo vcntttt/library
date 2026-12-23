@@ -25,7 +25,7 @@ export function ObraCoverPanel({
 
 	return (
 		<aside className="space-y-5">
-			<div className="aspect-[2/3] w-full overflow-hidden border border-border bg-card">
+			<div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted shadow-sm">
 				{obra.coverUrl ? (
 					<img
 						src={obra.coverUrl}
@@ -41,8 +41,8 @@ export function ObraCoverPanel({
 			</div>
 			{showProgress && (
 				<div className="space-y-2">
-					<div className="flex justify-between text-xs uppercase tracking-[0.2em] text-muted-foreground">
-						<span>Progreso</span>
+					<div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+						<span className="font-medium text-foreground">Progreso</span>
 						<span>
 							{formatProgressValue(progressCurrent, obra)} /{" "}
 							{progressTotal ? formatProgressValue(progressTotal, obra) : "—"}
@@ -53,9 +53,9 @@ export function ObraCoverPanel({
 							{seasonProgressLabel}
 						</p>
 					)}
-					<div className="h-1 w-full bg-border">
+					<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
 						<div
-							className="h-full bg-primary"
+							className="h-full rounded-full bg-primary transition-[width] duration-200"
 							style={{ width: `${progressPercent}%` }}
 						/>
 					</div>
@@ -67,12 +67,12 @@ export function ObraCoverPanel({
 				</div>
 			)}
 			{hasIntegratedProgress && (
-				<div className="space-y-2 border border-primary/30 bg-primary/5 p-4">
+				<div className="space-y-2 rounded-lg bg-primary/8 p-4">
 					<div className="flex items-baseline justify-between gap-3">
-						<p className="text-xs uppercase tracking-[0.2em] text-primary">
+						<p className="text-xs font-medium text-primary">
 							Progreso KOReader
 						</p>
-						<strong className="font-serif text-2xl">
+						<strong className="font-serif text-xl font-medium tabular-nums">
 							{formatReadingPercent(obra.readingProgressPercent)}
 						</strong>
 					</div>

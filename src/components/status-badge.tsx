@@ -14,7 +14,7 @@ export function StatusBadge({ status, type, className }: StatusBadgeProps) {
 	return (
 		<Badge
 			className={cn(
-				"gap-1.5 rounded-none border px-2.5 py-1 text-xs font-medium uppercase tracking-[0.12em]",
+				"gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium",
 				statusColors[status],
 				className,
 			)}

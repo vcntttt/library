@@ -3,7 +3,8 @@ import type { ObraStatus } from "@/lib/types";
 // Clases de color del badge de estado; el texto se mantiene en español en StatusBadge.
 export const statusColors: Record<ObraStatus, string> = {
 	backlog: "border-border bg-transparent text-muted-foreground",
-	"in-progress": "border-primary/40 bg-primary/10 text-primary",
+	"in-progress":
+		"border-primary/40 bg-primary/10 text-primary dark:text-[#e6a483]",
 	paused:
 		"border-amber-700/40 bg-amber-700/10 text-amber-800 dark:text-amber-200",
 	hiatus:

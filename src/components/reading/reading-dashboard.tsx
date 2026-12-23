@@ -56,38 +56,35 @@ export function ReadingDashboard() {
 	};
 
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-6xl space-y-8 px-6 py-10">
-				<header className="flex flex-col gap-5 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
-					<div className="space-y-2">
-						<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-							KOReader
-						</p>
-						<h1 className="font-serif text-4xl font-semibold">Lectura</h1>
-						<p className="max-w-2xl text-sm text-muted-foreground">
-							Un panel para decidir qué hacer con tus capturas y documentos de
-							lectura.
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+				<header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-1">
+						<h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
+							Lectura
+						</h1>
+						<p className="max-w-2xl text-xs text-muted-foreground">
+							Decide qué hacer con tus capturas y documentos de KOReader.
 						</p>
 					</div>
 					<Button
 						onClick={handleSync}
 						disabled={isSyncing}
-						className="rounded-none"
+						size="sm"
+						className="h-9 rounded-full px-4 text-xs font-medium"
 					>
 						{isSyncing ? "Sincronizando…" : "Sincronizar ahora"}
 					</Button>
 				</header>
 
 				{message && (
-					<p className="border border-border bg-card px-4 py-3 text-sm">
-						{message}
-					</p>
+					<p className="rounded-lg bg-muted/60 px-4 py-3 text-sm">{message}</p>
 				)}
 
 				{syncRuns?.[0] && (
-					<section className="border border-border bg-card px-4 py-3 text-sm">
+					<section className="rounded-lg border border-border/70 bg-card px-4 py-3 text-xs">
 						<div className="flex flex-wrap items-center justify-between gap-3">
-							<span>
+							<span className="font-medium text-foreground">
 								Última sincronización:{" "}
 								{syncRuns[0].status === "completed"
 									? "completa"
@@ -97,7 +94,7 @@ export function ReadingDashboard() {
 											? "fallida"
 											: "en curso"}
 							</span>
-							<span className="text-muted-foreground">
+							<span className="tabular-nums text-muted-foreground">
 								{syncRuns[0].processedDocuments} procesados ·{" "}
 								{syncRuns[0].skippedFiles} sin cambios
 							</span>
@@ -117,14 +114,12 @@ export function ReadingDashboard() {
 				<section className="grid gap-4 md:grid-cols-2">
 					<ReadingDashboardCard
 						to="/lectura/inbox"
-						eyebrow="Inbox"
 						count={pendingAnnotations?.length}
 						title="Anotaciones nuevas"
 						description="Revisa tus capturas recientes y decide cuáles conservar."
 					/>
 					<ReadingDashboardCard
 						to="/lectura/documentos"
-						eyebrow="Documentos"
 						count={unlinkedDocuments?.length}
 						title="Pendientes de enlazar"
 						description="Relaciona los libros importados con una obra de tu biblioteca."
@@ -133,44 +128,37 @@ export function ReadingDashboard() {
 
 				<ReadingGallery />
 
-				<section className="space-y-4 border border-dashed border-border p-6">
-					<div>
-						<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-							Flujo sugerido
-						</p>
-						<h2 className="font-serif text-2xl font-semibold">
-							De la captura a la colección
-						</h2>
-					</div>
+				<section className="space-y-3 rounded-lg bg-muted/40 p-5">
+					<h2 className="font-serif text-lg font-medium tracking-tight">
+						De la captura a la colección
+					</h2>
 					<div className="grid gap-3 sm:grid-cols-3">
-						<p className="text-sm text-muted-foreground">
+						<p className="text-xs text-muted-foreground">
 							<strong className="font-medium text-foreground">1.</strong> Revisa
 							el inbox.
 						</p>
-						<p className="text-sm text-muted-foreground">
+						<p className="text-xs text-muted-foreground">
 							<strong className="font-medium text-foreground">2.</strong> Enlaza
 							tus documentos.
 						</p>
-						<p className="text-sm text-muted-foreground">
+						<p className="text-xs text-muted-foreground">
 							<strong className="font-medium text-foreground">3.</strong> Vuelve
 							a tus pasajes.
 						</p>
 					</div>
 				</section>
 			</div>
-		</div>
+		</main>
 	);
 }
 
 function ReadingDashboardCard({
 	to,
-	eyebrow,
 	count,
 	title,
 	description,
 }: {
 	to: "/lectura/inbox" | "/lectura/documentos";
-	eyebrow: string;
 	count: number | undefined;
 	title: string;
 	description: string;
@@ -178,23 +166,19 @@ function ReadingDashboardCard({
 	return (
 		<Link
 			to={to}
-			className="group flex min-h-56 flex-col justify-between border border-border bg-card p-5 transition-colors hover:border-primary"
+			className="group flex flex-col justify-between gap-4 rounded-lg border border-border/70 bg-card p-5 transition-[border-color,box-shadow] duration-150 hover:border-primary/50 hover:shadow-xs"
 		>
-			<div className="flex items-start justify-between gap-4">
-				<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-					{eyebrow}
-				</p>
-				<span className="font-serif text-4xl leading-none">{count ?? "…"}</span>
-			</div>
-			<div className="space-y-2">
-				<h2 className="font-serif text-2xl font-semibold group-hover:text-primary">
+			<div className="flex items-baseline justify-between gap-4">
+				<h2 className="font-serif text-xl font-medium tracking-tight transition-colors duration-150 group-hover:text-primary">
 					{title}
 				</h2>
-				<p className="text-sm leading-relaxed text-muted-foreground">
-					{description}
-				</p>
-				<p className="pt-2 text-sm underline underline-offset-4">Abrir vista</p>
+				<span className="font-serif text-3xl font-medium leading-none tabular-nums">
+					{count ?? "…"}
+				</span>
 			</div>
+			<p className="text-xs leading-relaxed text-muted-foreground">
+				{description}
+			</p>
 		</Link>
 	);
 }

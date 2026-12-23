@@ -15,8 +15,8 @@ export function AddObraButton({
 			size={isFab ? "icon-lg" : "default"}
 			className={
 				isFab
-					? "group size-14 rounded-full shadow-lg shadow-primary/30 transition-[box-shadow,scale,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-primary/40"
-					: "group h-9 gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-sm shadow-primary/20 transition-[box-shadow,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/25"
+					? "group size-14 rounded-full shadow-lg transition-[box-shadow,scale,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-xl"
+					: "group h-9 gap-1.5 rounded-full px-3.5 text-xs font-medium shadow-xs transition-[box-shadow,translate,background-color] duration-150 hover:-translate-y-0.5 hover:shadow-sm"
 			}
 			aria-label="Agregar nueva obra"
 			onClick={openAdd}

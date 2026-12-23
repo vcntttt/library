@@ -44,20 +44,19 @@ function ExplorarPage() {
 
 function ExplorarPageSkeleton() {
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-6xl px-6 py-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between border-b border-border pb-4">
-					<div className="space-y-3">
-						<Skeleton className="h-3 w-28 rounded-none" />
-						<Skeleton className="h-10 w-56 sm:w-72 rounded-none" />
-						<Skeleton className="h-4 w-72 max-w-full rounded-none" />
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-2">
+						<Skeleton className="h-8 w-40 rounded-md" />
+						<Skeleton className="h-4 w-64 max-w-full rounded-md" />
 					</div>
-					<Skeleton className="h-10 w-36 rounded-none" />
+					<Skeleton className="h-9 w-32 rounded-full" />
 				</div>
 
 				<ExplorarGrid obras={[]} isLoading />
 			</div>
-		</div>
+		</main>
 	);
 }
 
@@ -67,17 +66,14 @@ function ExplorarAuthed() {
 	const obras = (docs ?? []).map(obraFromDoc);
 
 	return (
-		<div className="min-h-[calc(100vh-4rem)]">
-			<div className="mx-auto max-w-6xl px-6 py-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-				<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between border-b border-[#D6D0C7] pb-4">
-					<div className="space-y-3">
-						<p className="text-xs uppercase tracking-[0.16em] text-muted-foreground">
-							Vista galería
-						</p>
-						<h1 className="text-3xl font-semibold tracking-tight font-serif sm:text-4xl">
+		<main className="min-h-[calc(100vh-3.5rem)]">
+			<div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="space-y-1">
+						<h1 className="font-serif text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
 							Explorar
 						</h1>
-						<p className="text-base text-muted-foreground sm:text-sm">
+						<p className="text-xs text-muted-foreground">
 							Navega por tus obras en modo galería de portadas.
 						</p>
 					</div>
@@ -92,6 +88,6 @@ function ExplorarAuthed() {
 					<AddObraButton variant="fab" />
 				</div>
 			</div>
-		</div>
+		</main>
 	);
 }

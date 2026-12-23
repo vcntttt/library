@@ -16,7 +16,7 @@ export function ObraActionBar({
 	onOpenReadingLink: (urlValue: string) => void;
 }) {
 	return (
-		<div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+		<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 			<ObraBackButton />
 
 			<div className="flex flex-wrap items-center gap-2">
@@ -25,10 +25,10 @@ export function ObraActionBar({
 						type="button"
 						variant="outline"
 						size="sm"
-						className="h-10 gap-2 rounded-none border-border hover:border-primary hover:text-primary"
+						className="h-9 gap-1.5 rounded-md border-border/70 bg-card text-xs font-medium hover:border-primary/50 hover:text-primary"
 						onClick={() => onOpenReadingLink(obra.readingUrl ?? "")}
 					>
-						<ExternalLink className="h-4 w-4" />
+						<ExternalLink className="size-3.5" />
 						Ir a leer
 					</Button>
 				)}
@@ -36,20 +36,20 @@ export function ObraActionBar({
 					type="button"
 					variant="outline"
 					size="sm"
-					className="h-10 gap-2 rounded-none border-border hover:border-primary hover:text-primary"
+					className="h-9 gap-1.5 rounded-md border-border/70 bg-card text-xs font-medium hover:border-primary/50 hover:text-primary"
 					onClick={onEdit}
 				>
-					<Pencil className="h-4 w-4" />
+					<Pencil className="size-3.5" />
 					Editar
 				</Button>
 				<Button
 					type="button"
 					variant="outline"
 					size="sm"
-					className="h-10 gap-2 rounded-none border-border hover:border-destructive hover:text-destructive"
+					className="h-9 gap-1.5 rounded-md border-border/70 bg-card text-xs font-medium hover:border-destructive/50 hover:text-destructive"
 					onClick={onDelete}
 				>
-					<Trash2 className="h-4 w-4" />
+					<Trash2 className="size-3.5" />
 					Eliminar
 				</Button>
 			</div>

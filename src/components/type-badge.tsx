@@ -67,7 +67,7 @@ export function TypeBadge({
 	return (
 		<Badge
 			className={cn(
-				"gap-1.5 rounded-none border bg-transparent px-2.5 py-1 text-xs font-medium uppercase tracking-[0.12em]",
+				"gap-1.5 rounded-md border bg-transparent px-2 py-0.5 text-xs font-medium",
 				typeBorderColors[type],
 				typeTextColors[type],
 				className,
