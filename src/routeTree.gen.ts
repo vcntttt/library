@@ -13,7 +13,6 @@ import { Route as McpRouteImport } from './routes/mcp'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LecturaRouteImport } from './routes/lectura'
 import { Route as HealthRouteImport } from './routes/health'
-import { Route as ExplorarRouteImport } from './routes/explorar'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
 import { Route as BandejaRouteImport } from './routes/bandeja'
 import { Route as IndexRouteImport } from './routes/index'
@@ -47,11 +46,6 @@ const LecturaRoute = LecturaRouteImport.update({
 const HealthRoute = HealthRouteImport.update({
   id: '/health',
   path: '/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ExplorarRoute = ExplorarRouteImport.update({
-  id: '/explorar',
-  path: '/explorar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BibliotecaRoute = BibliotecaRouteImport.update({
@@ -132,7 +126,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
-  '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
@@ -153,7 +146,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
-  '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
@@ -174,7 +166,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
-  '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
@@ -197,7 +188,6 @@ export interface FileRouteTypes {
     | '/'
     | '/bandeja'
     | '/biblioteca'
-    | '/explorar'
     | '/health'
     | '/lectura'
     | '/login'
@@ -218,7 +208,6 @@ export interface FileRouteTypes {
     | '/'
     | '/bandeja'
     | '/biblioteca'
-    | '/explorar'
     | '/health'
     | '/login'
     | '/mcp'
@@ -238,7 +227,6 @@ export interface FileRouteTypes {
     | '/'
     | '/bandeja'
     | '/biblioteca'
-    | '/explorar'
     | '/health'
     | '/lectura'
     | '/login'
@@ -260,7 +248,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BandejaRoute: typeof BandejaRoute
   BibliotecaRoute: typeof BibliotecaRoute
-  ExplorarRoute: typeof ExplorarRoute
   HealthRoute: typeof HealthRoute
   LecturaRoute: typeof LecturaRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -305,13 +292,6 @@ declare module '@tanstack/react-router' {
       path: '/health'
       fullPath: '/health'
       preLoaderRoute: typeof HealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/explorar': {
-      id: '/explorar'
-      path: '/explorar'
-      fullPath: '/explorar'
-      preLoaderRoute: typeof ExplorarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/biblioteca': {
@@ -430,7 +410,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BandejaRoute: BandejaRoute,
   BibliotecaRoute: BibliotecaRoute,
-  ExplorarRoute: ExplorarRoute,
   HealthRoute: HealthRoute,
   LecturaRoute: LecturaRouteWithChildren,
   LoginRoute: LoginRoute,

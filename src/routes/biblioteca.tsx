@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import type { ReactNode } from "react";
 import { AddObraButton } from "@/components/add-obra-button";
-import { BibliotecaTable } from "@/components/biblioteca-table";
+import { BibliotecaView } from "@/components/biblioteca-view";
 import { Skeleton } from "@/components/ui/skeleton";
 import { obraFromDoc } from "@/lib/obras";
 
@@ -47,7 +47,7 @@ function BibliotecaPageSkeleton() {
 	return (
 		<BibliotecaLayout>
 			<BibliotecaHeader isLoading />
-			<BibliotecaTable obras={[]} isLoading />
+			<BibliotecaView obras={[]} isLoading />
 		</BibliotecaLayout>
 	);
 }
@@ -58,7 +58,7 @@ function BibliotecaAuthed() {
 	return (
 		<BibliotecaLayout>
 			<BibliotecaHeader />
-			<BibliotecaTable obras={obras} isLoading={isLoading} />
+			<BibliotecaView obras={obras} isLoading={isLoading} />
 			<div className="fixed bottom-5 right-4 z-40 sm:hidden">
 				<AddObraButton variant="fab" />
 			</div>

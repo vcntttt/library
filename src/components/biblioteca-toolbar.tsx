@@ -96,7 +96,7 @@ export function LibraryToolbar({
 						}
 					>
 						<SlidersHorizontal className="size-3.5" />
-						Filtros
+						<span className="sr-only sm:not-sr-only">Filtros</span>
 						{activeFiltersCount > 0 && (
 							<Badge
 								variant="default"
@@ -242,14 +242,12 @@ function LibraryColumnsMenu({
 					<Button
 						type="button"
 						variant="outline"
-						className={cn(
-							"h-9 gap-1.5 rounded-md border-border/70 bg-card px-3 text-xs font-medium shadow-none",
-						)}
+						className="hidden h-9 gap-1.5 rounded-md border-border/70 bg-card px-3 text-xs font-medium shadow-none sm:inline-flex"
 					/>
 				}
 			>
 				<Table2 className="size-3.5" />
-				<span className="hidden sm:inline">Columnas</span>
+				Columnas
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="w-[200px] rounded-lg" align="end">
 				<DropdownMenuGroup>

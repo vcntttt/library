@@ -15,12 +15,6 @@ const navItems = [
 		requiresReadingAccess: false,
 	},
 	{
-		to: "/explorar",
-		label: "Explorar",
-		isActive: (pathname: string) => pathname.startsWith("/explorar"),
-		requiresReadingAccess: false,
-	},
-	{
 		to: "/bandeja",
 		label: "Bandeja",
 		isActive: (pathname: string) => pathname.startsWith("/bandeja"),

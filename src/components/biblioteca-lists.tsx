@@ -28,9 +28,63 @@ import { TypeBadge } from "./type-badge";
 
 const MOBILE_LIST_SKELETON_KEYS = ["m1", "m2", "m3", "m4"];
 const DESKTOP_LIST_SKELETON_KEYS = ["d1", "d2", "d3", "d4", "d5", "d6"];
+const GRID_SKELETON_KEYS = [
+	"g1",
+	"g2",
+	"g3",
+	"g4",
+	"g5",
+	"g6",
+	"g7",
+	"g8",
+	"g9",
+	"g10",
+];
+const GRID_CLASS =
+	"grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 interface LibraryListProps {
 	filteredObras: Obra[];
 	isLoading: boolean;
+}
+export function BibliotecaGallery({
+	filteredObras,
+	isLoading,
+}: LibraryListProps) {
+	if (isLoading) {
+		return (
+			<div className={GRID_CLASS}>
+				{GRID_SKELETON_KEYS.map((key) => (
+					<div key={key} className="space-y-2.5">
+						<Skeleton className="aspect-[2/3] w-full rounded-lg" />
+						<div className="space-y-1.5">
+							<Skeleton className="h-3.5 w-16 rounded-md" />
+							<Skeleton className="h-4 w-3/4 rounded-md" />
+							<Skeleton className="h-3 w-1/2 rounded-md" />
+						</div>
+					</div>
+				))}
+			</div>
+		);
+	}
+	if (filteredObras.length === 0) {
+		return (
+			<div className="rounded-lg bg-muted/40 py-10 text-center">
+				<p className="text-sm font-medium text-card-foreground">
+					No se encontraron obras
+				</p>
+				<p className="mt-1 text-xs text-muted-foreground">
+					Prueba con otros filtros o términos de búsqueda.
+				</p>
+			</div>
+		);
+	}
+	return (
+		<div className={GRID_CLASS}>
+			{filteredObras.map((obra) => (
+				<ObraCard key={obra.id} obra={obra} variant="grid" />
+			))}
+		</div>
+	);
 }
 export function BibliotecaMobileList({
 	filteredObras,

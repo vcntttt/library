@@ -7,7 +7,7 @@ import {
 	sortKeys,
 } from "./biblioteca-filtering";
 
-// Preferencias de vista de la biblioteca y de explorar; las claves ya guardadas en el navegador no cambian.
+// Preferencias de vista de la biblioteca; las claves ya guardadas en el navegador no cambian.
 export interface VisibleColumns {
 	type: boolean;
 	status: boolean;
@@ -21,6 +21,8 @@ const defaultColumns: VisibleColumns = {
 	status: true,
 	reading: true,
 };
+
+export type LibraryView = "table" | "gallery";
 
 const memory = new Map<string, string>();
 
@@ -111,20 +113,25 @@ export const parseColumns = (raw: string | null) =>
 		reading: parsed.reading ?? true,
 	}));
 
-// Filtros y orden de una pantalla de la biblioteca; cada `scope` tiene sus propias claves guardadas.
-export function useLibraryPreferences(scope: "biblioteca" | "explorar") {
+export const parseView = (raw: string | null): LibraryView =>
+	raw === JSON.stringify("gallery") ? "gallery" : "table";
+
+export function useLibraryPreferences() {
 	const [filters, setFilters] = usePersistentPreference(
-		`library:${scope}:filters`,
+		"library:biblioteca:filters",
 		parseFilters,
 	);
 	const [sort, setSort] = usePersistentPreference(
-		`library:${scope}:sort`,
+		"library:biblioteca:sort",
 		parseSort,
 	);
 
 	return { filters, setFilters, sort, setSort };
 }
 
-// Columnas de la tabla de la biblioteca; explorar no tiene columnas.
+export const useLibraryView = () =>
+	usePersistentPreference("library:biblioteca:view", parseView);
+
+// Columnas de la vista de tabla.
 export const useVisibleColumns = () =>
 	usePersistentPreference("library:biblioteca:columns", parseColumns);

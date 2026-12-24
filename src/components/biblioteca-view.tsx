@@ -8,14 +8,17 @@ import {
 } from "./biblioteca-filtering";
 import {
 	BibliotecaDesktopList,
+	BibliotecaGallery,
 	BibliotecaMobileList,
 } from "./biblioteca-lists";
 import {
 	useLibraryPreferences,
+	useLibraryView,
 	useVisibleColumns,
 } from "./biblioteca-preferences";
 import { LibraryToolbar } from "./biblioteca-toolbar";
-export function BibliotecaTable({
+import { LibraryViewSwitch } from "./biblioteca-view-switch";
+export function BibliotecaView({
 	obras,
 	isLoading = false,
 }: {
@@ -23,8 +26,8 @@ export function BibliotecaTable({
 	isLoading?: boolean;
 }) {
 	const [search, setSearch] = useState("");
-	const { filters, setFilters, sort, setSort } =
-		useLibraryPreferences("biblioteca");
+	const { filters, setFilters, sort, setSort } = useLibraryPreferences();
+	const [view, setView] = useLibraryView();
 	const [visibleColumns, setVisibleColumns] = useVisibleColumns();
 	const filteredObras = useMemo(
 		() => filterAndSortObras(obras, { ...filters, search, sort }),
@@ -49,20 +52,31 @@ export function BibliotecaTable({
 				onSortChange={setSort}
 				typeCounts={typeCounts}
 				statusCounts={statusCounts}
-				columns={visibleColumns}
+				columns={view === "table" ? visibleColumns : undefined}
 				onColumnsChange={setVisibleColumns}
-			/>
-			<BibliotecaMobileList
-				filteredObras={filteredObras}
-				isLoading={isLoading}
-			/>
-			<BibliotecaDesktopList
-				filteredObras={filteredObras}
-				isLoading={isLoading}
-				visibleColumns={visibleColumns}
-				sort={sort}
-				onSort={(key) => setSort(toggleSort(sort, key))}
-			/>
+			>
+				<LibraryViewSwitch view={view} onViewChange={setView} />
+			</LibraryToolbar>
+			{view === "gallery" ? (
+				<BibliotecaGallery
+					filteredObras={filteredObras}
+					isLoading={isLoading}
+				/>
+			) : (
+				<>
+					<BibliotecaMobileList
+						filteredObras={filteredObras}
+						isLoading={isLoading}
+					/>
+					<BibliotecaDesktopList
+						filteredObras={filteredObras}
+						isLoading={isLoading}
+						visibleColumns={visibleColumns}
+						sort={sort}
+						onSort={(key) => setSort(toggleSort(sort, key))}
+					/>
+				</>
+			)}
 			<p className="text-xs tabular-nums text-muted-foreground">
 				{isLoading
 					? "Cargando obras..."

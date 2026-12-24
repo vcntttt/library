@@ -107,7 +107,7 @@ export function countBy<T extends string>(
 	return counts;
 }
 
-// Búsqueda, filtros y orden de la biblioteca y de explorar; devuelve una copia nueva.
+// Búsqueda, filtros y orden de la biblioteca; devuelve una copia nueva.
 export function filterAndSortObras(obras: Obra[], query: LibraryQuery): Obra[] {
 	const search = query.search.toLowerCase();
 	const types = new Set(query.types);
