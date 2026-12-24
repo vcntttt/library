@@ -36,9 +36,28 @@ export const formatMetadataStatus = (status?: string) => {
 	return statusLabels[status] ?? status;
 };
 
+// Los estrenos vienen como un día sin hora (medianoche UTC): en hora de Chile saldría el anterior.
+const airDate = new Intl.DateTimeFormat("es-CL", {
+	day: "numeric",
+	month: "short",
+	timeZone: "UTC",
+});
+
+export const formatAirDate = (timestamp: number) => airDate.format(timestamp);
+
 export const getObraMetaLine = (obra: Obra) => {
 	const metadata = obra.metadata;
 	const parts: string[] = [];
+
+	// Con un estreno por delante, el total de la ficha cuenta episodios que aún no existen.
+	if (
+		(obra.type === "series" || obra.type === "anime") &&
+		metadata?.episodesAired &&
+		metadata.nextEpisodeDate &&
+		metadata.nextEpisodeDate > Date.now()
+	) {
+		return `${metadata.episodesAired} episodios • Nuevo el ${formatAirDate(metadata.nextEpisodeDate)}`;
+	}
 
 	if (obra.type === "book") {
 		if (isAudiobook(obra)) {

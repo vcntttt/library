@@ -102,3 +102,19 @@ describe("manga formatting", () => {
 		expect(isObraUpToDate(obra)).toBe(true);
 	});
 });
+
+describe("series con estreno por delante", () => {
+	it("cuenta solo lo publicado y dice cuándo llega lo siguiente", () => {
+		const obra = {
+			type: "series",
+			metadata: {
+				seasons: 2,
+				episodes: 20,
+				episodesAired: 10,
+				status: "Returning Series",
+				nextEpisodeDate: Date.parse("2999-01-13"),
+			},
+		} as Obra;
+		expect(getObraMetaLine(obra)).toBe("10 episodios • Nuevo el 13 ene");
+	});
+});

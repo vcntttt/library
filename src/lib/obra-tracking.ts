@@ -58,9 +58,15 @@ export function getUpToDatePatch(obra: Obra) {
 
 // El siguiente capítulo o episodio, o `null` si la obra no avanza de a uno (libros) o ya está completa.
 export function getNextUnit(obra: Obra) {
-	const { showProgress, progressCurrent, progressTotal } =
+	const { showProgress, progressCurrent, progressTotal, releasedCount } =
 		getTrackingControls(obra);
-	if (!showProgress || obra.type === "book" || progressCurrent >= progressTotal)
+	// En series y anime no se ofrece un episodio sin estrenar; los capítulos conocidos de un
+	// manga suelen ir atrasados, así que ahí manda el total.
+	const limit =
+		(obra.type === "series" || obra.type === "anime") && releasedCount
+			? Math.min(releasedCount, progressTotal)
+			: progressTotal;
+	if (!showProgress || obra.type === "book" || progressCurrent >= limit)
 		return null;
 	const current = progressCurrent + 1;
 	return {

@@ -1,3 +1,4 @@
+import { formatAirDate } from "@/lib/metadata/format";
 import type { MangaChapterSource, MetadataSource } from "@/lib/metadata/types";
 import type { Obra, ObraType } from "@/lib/types";
 import { formatDateShort } from "@/lib/utils";
@@ -172,7 +173,7 @@ export function buildTechnicalItems(obra: Obra): DetailItem[] {
 		) {
 			metadataItems.push({
 				label: "Próximo episodio",
-				value: formatDateShort(metadata.nextEpisodeDate),
+				value: formatAirDate(metadata.nextEpisodeDate),
 			});
 		}
 		if (
