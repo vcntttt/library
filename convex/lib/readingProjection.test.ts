@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Id } from "../_generated/dataModel";
-import { decideObraProgressPatch, type ProjectionInput } from "./readingProjection";
+import {
+	decideObraProgressPatch,
+	lacksReadingPages,
+	type ProjectionInput,
+} from "./readingProjection";
 
 const NOW = 1_000_000_000;
 const DOCUMENT_ID = "doc-1" as Id<"readingDocuments">;
@@ -18,7 +22,7 @@ interface InputOverrides {
 function buildInput(overrides: InputOverrides = {}): ProjectionInput {
 	const { obra, ...rest } = overrides;
 	return {
-		obra: { status: "backlog", ...obra },
+		obra: { status: "backlog", type: "book", ...obra },
 		documentId: DOCUMENT_ID,
 		now: NOW,
 		...rest,
@@ -210,7 +214,7 @@ describe("decideObraProgressPatch con fechas de KOReader", () => {
 	};
 
 	it("fecha una obra terminada sin fechas solo al enlazarla", () => {
-		const obra = { status: "finished" as const };
+		const obra = { status: "finished", type: "book" } as const;
 		expect(
 			decideObraProgressPatch({ ...base, obra, linking: true }),
 		).toMatchObject(dates);
@@ -222,9 +226,54 @@ describe("decideObraProgressPatch con fechas de KOReader", () => {
 	it("no pisa las fechas que la persona ya puso", () => {
 		const patch = decideObraProgressPatch({
 			...base,
-			obra: { status: "finished", startedAt: 1, finishedAt: 2 },
+			obra: { status: "finished", type: "book", startedAt: 1, finishedAt: 2 },
 			linking: true,
 		});
 		expect(patch).toMatchObject({ startedAt: 1, finishedAt: 2 });
+	});
+});
+
+describe("decideObraProgressPatch en páginas", () => {
+	const book = {
+		status: "in-progress",
+		type: "book",
+		progressCurrent: 0,
+		progressTotal: 190,
+	} as const;
+
+	it("convierte la fracción leída en páginas del total de la obra", () => {
+		const patch = decideObraProgressPatch(
+			buildInput({ obra: book, currentPercent: 0.403 }),
+		);
+		expect(patch.progressCurrent).toBe(77);
+	});
+
+	it("detecta el libro leído que quedó sin páginas, y no el que aún no llega a una", () => {
+		const read = { ...book, readingCurrentPercent: 0.403 };
+		expect(lacksReadingPages(read)).toBe(true);
+		expect(lacksReadingPages({ ...read, progressCurrent: 77 })).toBe(false);
+		expect(lacksReadingPages({ ...read, readingCurrentPercent: 0.001 })).toBe(
+			false,
+		);
+	});
+
+	it("respeta la página corregida a mano mientras KOReader no avance", () => {
+		const patch = decideObraProgressPatch(
+			buildInput({
+				obra: { ...book, progressCurrent: 90, readingCurrentPercent: 0.403 },
+				currentPercent: 0.403,
+			}),
+		);
+		expect(patch).not.toHaveProperty("progressCurrent");
+	});
+
+	it("no convierte el porcentaje en minutos de un audiolibro", () => {
+		const patch = decideObraProgressPatch(
+			buildInput({
+				obra: { ...book, format: "audiobook" },
+				currentPercent: 0.5,
+			}),
+		);
+		expect(patch).not.toHaveProperty("progressCurrent");
 	});
 });

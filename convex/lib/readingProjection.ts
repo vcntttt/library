@@ -12,6 +12,10 @@ export interface ProjectionInput {
 		| "readingRereadSuggestedAt"
 		| "startedAt"
 		| "finishedAt"
+		| "type"
+		| "format"
+		| "progressCurrent"
+		| "progressTotal"
 	>;
 	dates?: ReadingDates;
 	// Al enlazar se completan las fechas que la obra no tenga; después manda lo que diga la persona.
@@ -23,6 +27,31 @@ export interface ProjectionInput {
 	sourceTimestamp?: number;
 	revision?: number;
 	now: number;
+}
+
+// KOReader informa la fracción leída (0..1); las tarjetas cuentan páginas del total de la obra.
+// Los audiolibros miden minutos, que un documento de texto no puede informar.
+function readingPages(
+	input: Pick<ProjectionInput, "obra" | "currentPercent">,
+	finished: boolean,
+) {
+	const { obra, currentPercent } = input;
+	const total = obra.progressTotal;
+	if (obra.type !== "book" || obra.format === "audiobook" || !total) return;
+	if (finished) return total;
+	if (currentPercent === undefined) return;
+	// Sin avance nuevo se respeta la página que la persona haya corregido a mano.
+	if (currentPercent === obra.readingCurrentPercent && obra.progressCurrent) {
+		return;
+	}
+	return Math.min(total, Math.round(currentPercent * total));
+}
+
+// La sincronización omite los libros sin cambios: esto detecta los que quedaron sin sus páginas.
+export function lacksReadingPages(obra: ProjectionInput["obra"]) {
+	if (obra.progressCurrent) return false;
+	const input = { obra, currentPercent: obra.readingCurrentPercent };
+	return Boolean(readingPages(input, obra.status === "finished"));
 }
 
 // Devuelve el patch a aplicar sobre la obra (sin incluir campos de identidad).
@@ -76,6 +105,8 @@ export function decideObraProgressPatch(
 			if (finishedAt !== undefined) patch.finishedAt = finishedAt;
 		}
 	}
+	const pages = readingPages(input, (patch.status ?? obra.status) === "finished");
+	if (pages !== undefined) patch.progressCurrent = pages;
 	if (fellAfterFinish && !obra.readingRereadSuggestedAt) {
 		patch.readingRereadSuggestedAt = input.now;
 	}

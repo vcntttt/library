@@ -15,7 +15,10 @@ import {
 	readingAnnotationStatusValidator,
 	readingDocumentInputValidator,
 } from "./lib/validators";
-import { decideObraProgressPatch } from "./lib/readingProjection";
+import {
+	decideObraProgressPatch,
+	lacksReadingPages,
+} from "./lib/readingProjection";
 import { readingDates } from "../src/lib/reading/dates";
 import { findObraMatch } from "../src/lib/reading/matching";
 import {
@@ -249,7 +252,7 @@ export const linkDocument = mutation({
 	},
 });
 
-// Enlaza los documentos cuyo libro ya está en la biblioteca y proyecta su progreso.
+// Enlaza los documentos cuyo libro ya está en la biblioteca, proyecta su progreso y completa páginas pendientes.
 export const autoLinkDocuments = mutation({
 	args: {},
 	handler: async (ctx) => {
@@ -265,9 +268,17 @@ export const autoLinkDocuments = mutation({
 				.collect(),
 		]);
 		const taken = new Set(documents.map((document) => document.obraId));
+		const obraById = new Map(obras.map((obra) => [obra._id, obra]));
 		let linked = 0;
 		for (const document of documents) {
-			if (document.obraId || document.autoLinkDisabled) continue;
+			if (document.obraId) {
+				const obra = obraById.get(document.obraId);
+				if (obra && lacksReadingPages(obra)) {
+					await projectProgressForDocument(ctx, document, Date.now());
+				}
+				continue;
+			}
+			if (document.autoLinkDisabled) continue;
 			const obraId = findObraMatch(document, obras)?._id;
 			// Dos copias del mismo libro se pisarían el progreso: la segunda se enlaza a mano.
 			if (!obraId || taken.has(obraId)) continue;
