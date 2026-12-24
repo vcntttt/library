@@ -8,6 +8,7 @@ import {
 	FolderOpen,
 	Link2,
 	MessageSquareText,
+	MonitorPlay,
 	Pencil,
 	Plus,
 	Trash2,
@@ -104,7 +105,17 @@ function ObraMenuItems({ obra, canOpen }: { obra: Obra; canOpen: boolean }) {
 					Abrir en KOReader
 				</DropdownMenuItem>
 			)}
-			{(canOpen || readingUrl || koreaderUrl) && <DropdownMenuSeparator />}
+			{obra.jellyfinUrl && (
+				<DropdownMenuItem
+					onClick={() => window.open(obra.jellyfinUrl, "_blank", "noopener")}
+				>
+					<MonitorPlay />
+					Abrir en Jellyfin
+				</DropdownMenuItem>
+			)}
+			{(canOpen || readingUrl || koreaderUrl || obra.jellyfinUrl) && (
+				<DropdownMenuSeparator />
+			)}
 
 			<DropdownMenuSub>
 				<DropdownMenuSubTrigger>

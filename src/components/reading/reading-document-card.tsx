@@ -1,22 +1,10 @@
 import type { api as convexApi } from "@convex/_generated/api";
 import { useAuthToken } from "@convex-dev/auth/react";
 import type { FunctionReturnType } from "convex/server";
-import { BookOpen, MoreHorizontal, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import {
-	ActionContextMenu,
-	type ContextAction,
-} from "@/components/action-context-menu";
-import { Button } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
 import { searchMetadata } from "@/lib/metadata/client";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
+import type { ObraType } from "@/lib/types";
 
 export type ReadingDocumentView = FunctionReturnType<
 	typeof convexApi.reading.listDocuments
@@ -39,117 +27,31 @@ export function describeReading(reading: ReadingDocumentView["reading"]) {
 	return percent >= 2 ? `${percent} % leído` : "Sin empezar";
 }
 
-// El primer resultado del buscador para este libro: `undefined` mientras busca, `null` si no hay.
-export function useCandidate(query: string) {
+// El resultado del buscador para este título, prefiriendo el año: `undefined` mientras busca,
+// `null` si no hay.
+export function useCandidate(
+	query: string,
+	type: ObraType = "book",
+	year?: number,
+) {
 	const token = useAuthToken();
 	const [candidate, setCandidate] = useState<MetadataSearchResult | null>();
 	useEffect(() => {
 		if (!query || !token) return;
 		const controller = new AbortController();
-		searchMetadata("book", query, { token, signal: controller.signal })
+		searchMetadata(type, query, { token, signal: controller.signal })
 			.then(({ results }) =>
 				setCandidate(
-					results.find((result) => result.coverUrl) ?? results[0] ?? null,
+					results.find((result) => year && result.year === year) ??
+						results.find((result) => result.coverUrl) ??
+						results[0] ??
+						null,
 				),
 			)
 			.catch(() => {
 				if (!controller.signal.aborted) setCandidate(null);
 			});
 		return () => controller.abort();
-	}, [query, token]);
+	}, [query, type, year, token]);
 	return candidate;
-}
-
-interface ReadingDocumentCardProps {
-	title: string;
-	creator?: string;
-	coverUrl?: string;
-	isSearchingCover: boolean;
-	status: string;
-	actions: ContextAction[];
-	primary: {
-		label: string;
-		isBusy: boolean;
-		onSelect: () => void;
-		isAdd: boolean;
-	};
-}
-
-// Un libro de la galería: portada, qué se leyó y la acción que toca.
-export function ReadingDocumentCard({
-	title,
-	creator,
-	coverUrl,
-	isSearchingCover,
-	status,
-	actions,
-	primary,
-}: ReadingDocumentCardProps) {
-	const Icon = primary.isAdd ? Plus : BookOpen;
-	return (
-		<ActionContextMenu actions={actions}>
-			<article className="flex min-w-0 flex-col gap-3">
-				<div className="aspect-[2/3] overflow-hidden rounded-md bg-muted">
-					{isSearchingCover ? (
-						<Skeleton className="size-full rounded-none" />
-					) : coverUrl ? (
-						<img
-							src={coverUrl}
-							alt={`Portada de ${title}`}
-							className="size-full object-cover"
-							loading="lazy"
-						/>
-					) : (
-						<p className="flex size-full items-center p-4 text-center font-serif text-lg text-muted-foreground">
-							{title}
-						</p>
-					)}
-				</div>
-				<div className="flex-1 space-y-1">
-					<h2 className="line-clamp-2 font-medium leading-snug" title={title}>
-						{title}
-					</h2>
-					{creator && (
-						<p className="truncate text-sm text-muted-foreground">{creator}</p>
-					)}
-					<p className="text-sm">{status}</p>
-				</div>
-				<div className="flex gap-1">
-					<Button
-						type="button"
-						size="sm"
-						variant={primary.isAdd ? "default" : "outline"}
-						className="min-w-0 flex-1"
-						disabled={primary.isBusy}
-						onClick={primary.onSelect}
-					>
-						<Icon />
-						{primary.label}
-					</Button>
-					<DropdownMenu>
-						<DropdownMenuTrigger
-							render={
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-sm"
-									aria-label={`Más acciones de ${title}`}
-								/>
-							}
-						>
-							<MoreHorizontal />
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end" className="w-56">
-							{actions.map((action) => (
-								<DropdownMenuItem key={action.label} onClick={action.onSelect}>
-									<action.icon />
-									{action.label}
-								</DropdownMenuItem>
-							))}
-						</DropdownMenuContent>
-					</DropdownMenu>
-				</div>
-			</article>
-		</ActionContextMenu>
-	);
 }

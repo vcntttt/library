@@ -26,4 +26,11 @@ crons.interval(
 	{},
 );
 
+crons.interval(
+	"sync jellyfin library",
+	{ minutes: 5 },
+	makeFunctionReference<"action", Record<string, never>, null>("jellyfin:sync"),
+	{},
+);
+
 export default crons;

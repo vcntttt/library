@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, MonitorPlay } from "lucide-react";
 import { TechnicalInfoSection } from "@/components/obra/technical-info-section";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getKoreaderUrl } from "@/lib/koreader";
@@ -77,6 +77,17 @@ export function ObraCoverPanel({
 				>
 					<BookOpen />
 					Leer
+				</a>
+			)}
+			{obra.jellyfinUrl && (
+				<a
+					href={obra.jellyfinUrl}
+					target="_blank"
+					rel="noreferrer"
+					className={buttonVariants({ className: "w-full" })}
+				>
+					<MonitorPlay />
+					Ver en Jellyfin
 				</a>
 			)}
 			{hasIntegratedProgress && (

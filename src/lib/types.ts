@@ -125,6 +125,7 @@ export interface Obra {
 	finishedAt?: number;
 	readingDocumentId?: string;
 	readingFile?: string;
+	jellyfinUrl?: string;
 	readingProgressPercent?: number;
 	readingCurrentPercent?: number;
 	readingProgressUpdatedAt?: number;

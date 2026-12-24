@@ -38,7 +38,7 @@ if (existsSync(convexRoot)) {
     const full = join(convexRoot, entry.name);
     const text = readFileSync(full, "utf-8");
     const hasPublicWrite = /export\s+const\s+\w+\s*=\s*(?:mutation|action)\s*\(/.test(text);
-    const hasAuthGuard = /getAuthUserId|requireUserId|assertInternal|verifySecret|requireOwner|SECRET|secret/.test(text);
+    const hasAuthGuard = /getAuthUserId|requireUserId|assertInternal|verifySecret|requireOwner|requireIntegrationOwner|SECRET|secret/.test(text);
     if (hasPublicWrite && !hasAuthGuard) {
       errors.push(`convex/${entry.name}: exporta mutation/action público sin verificación de autenticación`);
     }

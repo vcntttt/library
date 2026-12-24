@@ -11,7 +11,9 @@
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
+import type * as jellyfin from "../jellyfin.js";
 import type * as lib_integrationOwner from "../lib/integrationOwner.js";
+import type * as lib_jellyfin from "../lib/jellyfin.js";
 import type * as lib_notifications from "../lib/notifications.js";
 import type * as lib_obras from "../lib/obras.js";
 import type * as lib_readingProjection from "../lib/readingProjection.js";
@@ -35,7 +37,9 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   crons: typeof crons;
   http: typeof http;
+  jellyfin: typeof jellyfin;
   "lib/integrationOwner": typeof lib_integrationOwner;
+  "lib/jellyfin": typeof lib_jellyfin;
   "lib/notifications": typeof lib_notifications;
   "lib/obras": typeof lib_obras;
   "lib/readingProjection": typeof lib_readingProjection;

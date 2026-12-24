@@ -80,10 +80,12 @@ export const list = query({
 				.take(limit);
 		}
 
+		const jellyfinUrls = await getJellyfinUrls(ctx, userId);
 		return await Promise.all(
 			rows.map(async (row) => ({
 				...toObra(row),
 				readingFile: await getReadingFile(ctx, row),
+				jellyfinUrl: jellyfinUrls.get(row._id),
 			})),
 		);
 	},
@@ -99,6 +101,7 @@ export const get = query({
 		return {
 			...toObra(row, quotes),
 			readingFile: await getReadingFile(ctx, row),
+			jellyfinUrl: (await getJellyfinUrls(ctx, userId)).get(row._id),
 		};
 	},
 });
@@ -681,6 +684,28 @@ async function getReadingFile(ctx: QueryCtx, row: Doc<"obras">) {
 	if (!row.readingDocumentId) return undefined;
 	const document = await ctx.db.get(row.readingDocumentId);
 	return document?.userId === row.userId ? document.sourcePath : undefined;
+}
+
+// Enlace a la ficha en Jellyfin de cada obra enlazada.
+async function getJellyfinUrls(ctx: QueryCtx, userId: Id<"users">) {
+	const base = process.env.JELLYFIN_PUBLIC_URL;
+	if (!base) return new Map<Id<"obras">, string>();
+	const items = await ctx.db
+		.query("jellyfinItems")
+		.withIndex("by_user_item", (q) => q.eq("userId", userId))
+		.collect();
+	return new Map(
+		items.flatMap((item) =>
+			item.obraId
+				? [
+						[
+							item.obraId,
+							`${base}/web/#/details?id=${item.itemId}&serverId=${item.serverId}`,
+						] as const,
+					]
+				: [],
+		),
+	);
 }
 
 async function listQuotesForObra(

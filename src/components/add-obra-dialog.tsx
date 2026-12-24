@@ -41,6 +41,8 @@ const metadataSourceByType: Record<
 export interface AddObraSeed {
 	query: string;
 	dates?: ReadingDates;
+	// Libro si no se dice otra cosa.
+	type?: ObraType;
 	onAdded: (obraId: Id<"obras">) => void;
 }
 
@@ -57,7 +59,7 @@ export function AddObraDialog({
 }: AddObraDialogProps) {
 	const [step, setStep] = useState<1 | 2 | 3>(seed ? 2 : 1);
 	const [activeType, setActiveType] = useState<ObraType | "">(
-		seed ? "book" : "",
+		seed ? (seed.type ?? "book") : "",
 	);
 	const metadata = useObraMetadata({
 		open,

@@ -304,6 +304,24 @@ export default defineSchema({
 	})
 		.index("by_user_email_id", ["userId", "email", "stremioId"])
 		.index("by_user_email_retry", ["userId", "email", "nextRetryAt"]),
+	jellyfinItems: defineTable({
+		userId: v.id("users"),
+		itemId: v.string(),
+		serverId: v.string(),
+		kind: v.union(v.literal("series"), v.literal("movie")),
+		title: v.string(),
+		originalTitle: v.optional(v.string()),
+		year: v.optional(v.number()),
+		tmdbId: v.optional(v.string()),
+		isAnime: v.boolean(),
+		ended: v.boolean(),
+		started: v.boolean(),
+		played: v.boolean(),
+		episodesTotal: v.number(),
+		episodesWatched: v.number(),
+		obraId: v.optional(v.id("obras")),
+		updatedAt: v.number(),
+	}).index("by_user_item", ["userId", "itemId"]),
 	stremioImports: defineTable({
 		userId: v.id("users"),
 		type: v.union(v.literal("movie"), v.literal("series")),

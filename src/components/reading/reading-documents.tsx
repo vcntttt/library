@@ -12,10 +12,10 @@ import { useObraActions } from "@/components/obra-actions";
 import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import {
 	describeReading,
-	ReadingDocumentCard,
 	type ReadingDocumentView,
 	useCandidate,
 } from "@/components/reading/reading-document-card";
+import { SUGGESTION_GRID, SuggestionCard } from "@/components/suggestion-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { copyText } from "@/lib/clipboard";
@@ -24,9 +24,6 @@ import type { MetadataSearchResult } from "@/lib/metadata/types";
 import { datesForStatus } from "@/lib/reading/dates";
 import { parseFileName } from "@/lib/reading/matching";
 import type { Obra } from "@/lib/types";
-
-const GRID =
-	"grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
 
 export function ReadingDocuments() {
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
@@ -55,7 +52,7 @@ export function ReadingDocuments() {
 			</div>
 
 			{visible === undefined || obras === undefined ? (
-				<div className={GRID}>
+				<div className={SUGGESTION_GRID}>
 					{["a", "b", "c", "d", "e"].map((key) => (
 						<Skeleton key={key} className="aspect-[2/3]" />
 					))}
@@ -65,7 +62,7 @@ export function ReadingDocuments() {
 					Todo lo que leíste ya está en tu biblioteca.
 				</p>
 			) : (
-				<div className={GRID}>
+				<div className={SUGGESTION_GRID}>
 					{visible.map((document) =>
 						document.obraId ? (
 							<LinkedTile
@@ -170,7 +167,7 @@ function LinkedTile({
 		obra && void navigate({ to: "/obra/$obraId", params: { obraId: obra.id } });
 
 	return (
-		<ReadingDocumentCard
+		<SuggestionCard
 			title={obra?.customTitle ?? obra?.title ?? document.title}
 			creator={obra?.customCreator ?? obra?.creator}
 			coverUrl={obra?.customCoverUrl ?? obra?.coverUrl}
@@ -213,7 +210,7 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 
 	return (
 		<>
-			<ReadingDocumentCard
+			<SuggestionCard
 				title={candidate?.title ?? file.title}
 				creator={candidate?.creator ?? author}
 				coverUrl={candidate?.coverUrl}
@@ -244,7 +241,7 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 			/>
 			{isLinking && (
 				<LinkObraDialog
-					documentTitle={file.title}
+					title={file.title}
 					onClose={() => setIsLinking(false)}
 					onSelect={(obraId) => {
 						setIsLinking(false);

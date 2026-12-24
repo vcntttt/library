@@ -130,7 +130,7 @@ interface ObraIdentity {
 	external?: ExternalReference;
 }
 
-function normalizeTitle(title: string) {
+export function normalizeTitle(title: string) {
 	return title
 		.normalize("NFD")
 		.replace(/\p{Diacritic}/gu, "")

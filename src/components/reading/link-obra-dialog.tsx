@@ -9,22 +9,27 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { ObraType } from "@/lib/types";
 
-// Enlaza un documento con un libro que ya está en la biblioteca, por ejemplo una traducción.
+// Enlaza una sugerencia con una obra que ya está en la biblioteca, por ejemplo una traducción.
+const BOOKS = new Set<ObraType>(["book"]);
+
 export function LinkObraDialog({
-	documentTitle,
+	title,
+	types = BOOKS,
 	onSelect,
 	onClose,
 }: {
-	documentTitle: string;
+	title: string;
+	types?: Set<ObraType>;
 	onSelect: (obraId: Id<"obras">) => void;
 	onClose: () => void;
 }) {
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
 	const [query, setQuery] = useState("");
-	const books = obras?.filter(
+	const matches = obras?.filter(
 		(obra) =>
-			obra.type === "book" &&
+			types.has(obra.type) &&
 			(obra.customTitle ?? obra.title)
 				.toLocaleLowerCase()
 				.includes(query.trim().toLocaleLowerCase()),
@@ -35,7 +40,7 @@ export function LinkObraDialog({
 			<DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
 				<DialogHeader>
 					<DialogTitle className="font-serif text-lg">
-						¿Qué libro es «{documentTitle}»?
+						¿Qué obra es «{title}»?
 					</DialogTitle>
 				</DialogHeader>
 				<Input
@@ -46,7 +51,7 @@ export function LinkObraDialog({
 					onChange={(event) => setQuery(event.target.value)}
 				/>
 				<ul>
-					{books?.map((obra) => (
+					{matches?.map((obra) => (
 						<li key={obra.id}>
 							<button
 								type="button"
@@ -58,9 +63,9 @@ export function LinkObraDialog({
 						</li>
 					))}
 				</ul>
-				{books?.length === 0 && (
+				{matches?.length === 0 && (
 					<p className="text-sm text-muted-foreground">
-						No tienes un libro con ese nombre.
+						No tienes una obra con ese nombre.
 					</p>
 				)}
 			</DialogContent>
