@@ -1,4 +1,7 @@
+import { BookOpen } from "lucide-react";
 import { TechnicalInfoSection } from "@/components/obra/technical-info-section";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { getKoreaderUrl } from "@/lib/koreader";
 import type { DetailItem } from "@/lib/obra-detail-items";
 import { getCoverProgress } from "@/lib/obra-detail-progress";
 import { formatProgressValue } from "@/lib/progress";
@@ -20,6 +23,7 @@ export function ObraCoverPanel({
 		progressPercent,
 		seasonProgressLabel,
 	} = getCoverProgress(obra);
+	const koreaderUrl = getKoreaderUrl(obra.readingFile);
 	const hasIntegratedProgress =
 		obra.readingDocumentId && obra.readingProgressPercent !== undefined;
 
@@ -65,6 +69,15 @@ export function ObraCoverPanel({
 						</p>
 					)}
 				</div>
+			)}
+			{koreaderUrl && (
+				<a
+					href={koreaderUrl}
+					className={buttonVariants({ className: "w-full" })}
+				>
+					<BookOpen />
+					Leer
+				</a>
 			)}
 			{hasIntegratedProgress && (
 				<div className="space-y-2 rounded-lg bg-primary/8 p-4">

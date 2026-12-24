@@ -124,6 +124,7 @@ export interface Obra {
 	startedAt?: number;
 	finishedAt?: number;
 	readingDocumentId?: string;
+	readingFile?: string;
 	readingProgressPercent?: number;
 	readingCurrentPercent?: number;
 	readingProgressUpdatedAt?: number;

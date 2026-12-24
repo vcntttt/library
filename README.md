@@ -161,6 +161,10 @@ Convex Auth requiere `JWT_PRIVATE_KEY` y `JWKS` configuradas como variables del 
 
 El sync automático no usa un temporizador dentro del runtime web. En producción lo dispara cada cinco minutos el timer `library-reading-sync` del repositorio homelab, que llama a `POST /api/internal/reading/sync` con `READING_SYNC_SECRET`. `bun run reading:sync` hace la misma llamada a mano.
 
+## Abrir libros en KOReader
+
+En un escritorio Linux con KOReader y la carpeta `~/KOReader/Books` sincronizada, `scripts/koreader-link.sh install` registra el enlace que usan el botón «Leer» y «Abrir en KOReader». Sin ese paso, los enlaces no hacen nada.
+
 ## Producción
 
 Un push a `main` despliega: GitHub Actions (`.github/workflows/deploy.yml`) publica las funciones de Convex, construye la imagen y la entrega a Caburgua, donde corre como contenedor de `docker/apps/library.yml` en el repositorio homelab. La imagen no corre migraciones al arrancar.

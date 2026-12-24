@@ -30,6 +30,7 @@ import {
 	DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { copyText } from "@/lib/clipboard";
+import { getKoreaderUrl } from "@/lib/koreader";
 import {
 	allStatuses,
 	getNextUnit,
@@ -66,6 +67,7 @@ export function ObraContextMenu({
 function ObraMenuItems({ obra, canOpen }: { obra: Obra; canOpen: boolean }) {
 	const actions = useObraActions();
 	const readingUrl = normalizeReadingUrl(obra.readingUrl);
+	const koreaderUrl = getKoreaderUrl(obra.readingFile);
 	const nextUnit = getNextUnit(obra);
 	const upToDatePatch = getUpToDatePatch(obra);
 	const path = `/obra/${obra.id}`;
@@ -96,7 +98,13 @@ function ObraMenuItems({ obra, canOpen }: { obra: Obra; canOpen: boolean }) {
 					Ir a leer
 				</DropdownMenuItem>
 			)}
-			{(canOpen || readingUrl) && <DropdownMenuSeparator />}
+			{koreaderUrl && (
+				<DropdownMenuItem onClick={() => window.location.assign(koreaderUrl)}>
+					<BookOpen />
+					Abrir en KOReader
+				</DropdownMenuItem>
+			)}
+			{(canOpen || readingUrl || koreaderUrl) && <DropdownMenuSeparator />}
 
 			<DropdownMenuSub>
 				<DropdownMenuSubTrigger>

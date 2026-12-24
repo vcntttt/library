@@ -80,7 +80,12 @@ export const list = query({
 				.take(limit);
 		}
 
-		return rows.map((row) => toObra(row));
+		return await Promise.all(
+			rows.map(async (row) => ({
+				...toObra(row),
+				readingFile: await getReadingFile(ctx, row),
+			})),
+		);
 	},
 });
 
@@ -91,7 +96,10 @@ export const get = query({
 		const row = await ctx.db.get(id);
 		if (!row || row.userId !== userId) return null;
 		const quotes = await listQuotesForObra(ctx, userId, id);
-		return toObra(row, quotes);
+		return {
+			...toObra(row, quotes),
+			readingFile: await getReadingFile(ctx, row),
+		};
 	},
 });
 
@@ -666,6 +674,13 @@ function toObra(row: Doc<"obras">, quoteRows: Doc<"obraQuotes">[] = []) {
 		createdAt: row.createdAt,
 		updatedAt: row.updatedAt,
 	};
+}
+
+// Ruta del libro enlazado, relativa a la carpeta de KOReader.
+async function getReadingFile(ctx: QueryCtx, row: Doc<"obras">) {
+	if (!row.readingDocumentId) return undefined;
+	const document = await ctx.db.get(row.readingDocumentId);
+	return document?.userId === row.userId ? document.sourcePath : undefined;
 }
 
 async function listQuotesForObra(
