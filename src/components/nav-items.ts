@@ -1,3 +1,6 @@
+import { api as convexApi } from "@convex/_generated/api";
+import { useRouterState } from "@tanstack/react-router";
+import { useQuery } from "convex/react";
 import { useReadingIntegrationAccess } from "@/components/reading/reading-access";
 
 const navItems = [
@@ -28,8 +31,18 @@ const navItems = [
 	},
 ] as const;
 
-// Las secciones que esta persona puede abrir, en el orden del menú.
+// Las secciones que esta persona puede abrir, en el orden del menú. La Bandeja vacía no se muestra,
+// salvo mientras se está en ella.
 export function useNavItems() {
 	const { hasAccess } = useReadingIntegrationAccess();
-	return navItems.filter((item) => !item.requiresReadingAccess || hasAccess);
+	const hasPending = useQuery(
+		convexApi.videos.hasPending,
+		hasAccess ? {} : "skip",
+	);
+	const pathname = useRouterState({ select: (s) => s.location.pathname });
+	return navItems.filter(
+		(item) =>
+			(!item.requiresReadingAccess || hasAccess) &&
+			(item.to !== "/bandeja" || hasPending || item.isActive(pathname)),
+	);
 }
