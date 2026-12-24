@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink } from "lucide-react";
+import { coverSrc } from "@/lib/cover";
 import { getObraMetaLine } from "@/lib/metadata/format";
 import { formatProgressSummary, isAudiobook } from "@/lib/progress";
 import type { Obra } from "@/lib/types";
@@ -95,7 +96,7 @@ function PosterObraCard({
 				<div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted shadow-sm transition-[transform,box-shadow] duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
 					{obra.coverUrl ? (
 						<img
-							src={obra.coverUrl}
+							src={coverSrc(obra.coverUrl)}
 							alt={`Portada de ${obra.title}`}
 							className="h-full w-full object-cover"
 							loading="lazy"
@@ -169,7 +170,7 @@ function GridObraCard({
 				<div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted shadow-sm transition-[transform,box-shadow] duration-200 group-hover:-translate-y-0.5 group-hover:shadow-md">
 					{obra.coverUrl ? (
 						<img
-							src={obra.coverUrl}
+							src={coverSrc(obra.coverUrl)}
 							alt={`Portada de ${obra.title}`}
 							className="h-full w-full object-cover"
 							loading="lazy"
@@ -256,7 +257,7 @@ function CompactObraCard({
 					<div className="h-11 w-8 shrink-0 overflow-hidden rounded-sm bg-muted">
 						{obra.coverUrl ? (
 							<img
-								src={obra.coverUrl}
+								src={coverSrc(obra.coverUrl)}
 								alt={`Portada de ${obra.title}`}
 								className="h-full w-full object-cover"
 								loading="lazy"
@@ -372,7 +373,7 @@ function DefaultObraCard({
 					<div className="aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-md bg-muted">
 						{obra.coverUrl ? (
 							<img
-								src={obra.coverUrl}
+								src={coverSrc(obra.coverUrl)}
 								alt={`Portada de ${obra.title}`}
 								className="h-full w-full object-cover"
 								loading="lazy"

@@ -1,4 +1,5 @@
 import { TypeIcons } from "@/components/icon-maps";
+import { coverSrc } from "@/lib/cover";
 import type { ObraType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,11 @@ export function ObraCover({
 }) {
 	const Icon = TypeIcons[type];
 	return url ? (
-		<img src={url} alt="" className={cn("shrink-0 object-cover", className)} />
+		<img
+			src={coverSrc(url)}
+			alt=""
+			className={cn("shrink-0 object-cover", className)}
+		/>
 	) : (
 		<div
 			className={cn(

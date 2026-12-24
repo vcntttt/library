@@ -4,6 +4,7 @@ import { useReadingIntegrationAccess } from "@/components/reading/reading-access
 import { shuffleEntries } from "@/components/reading/reading-gallery-model";
 import { useHighlights } from "@/components/reading/use-highlights";
 import { Skeleton } from "@/components/ui/skeleton";
+import { coverSrc } from "@/lib/cover";
 
 const ROTATION_MS = 45_000;
 // Los pasajes largos se leen en Lectura: aquí moverían la página al rotar.
@@ -61,7 +62,7 @@ export function HomeQuote() {
 				<div className="h-24 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
 					{book?.coverUrl ? (
 						<img
-							src={book.coverUrl}
+							src={coverSrc(book.coverUrl)}
 							alt=""
 							className="h-full w-full object-cover"
 						/>

@@ -1,6 +1,7 @@
 import { BookOpen, MonitorPlay } from "lucide-react";
 import { TechnicalInfoSection } from "@/components/obra/technical-info-section";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { coverSrc } from "@/lib/cover";
 import { getKoreaderUrl } from "@/lib/koreader";
 import type { DetailItem } from "@/lib/obra-detail-items";
 import { getCoverProgress } from "@/lib/obra-detail-progress";
@@ -32,7 +33,7 @@ export function ObraCoverPanel({
 			<div className="aspect-[2/3] w-full overflow-hidden rounded-lg bg-muted shadow-sm">
 				{obra.coverUrl ? (
 					<img
-						src={obra.coverUrl}
+						src={coverSrc(obra.coverUrl, 780)}
 						alt={`Portada de ${obra.title}`}
 						className="h-full w-full object-cover"
 						loading="lazy"

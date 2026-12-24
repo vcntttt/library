@@ -10,6 +10,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { coverSrc } from "@/lib/cover";
 import {
 	getObraMetaLine,
 	isMetadataOngoing,
@@ -228,7 +229,7 @@ function BibliotecaRow({
 						{obra.coverUrl && (
 							<div className="h-12 w-8 shrink-0 overflow-hidden bg-background">
 								<img
-									src={obra.coverUrl}
+									src={coverSrc(obra.coverUrl)}
 									alt={`Portada de ${obra.title}`}
 									className="h-full w-full object-cover"
 									loading="lazy"

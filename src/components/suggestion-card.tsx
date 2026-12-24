@@ -11,6 +11,7 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
+import { coverSrc } from "@/lib/cover";
 
 export const SUGGESTION_GRID =
 	"grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
@@ -49,8 +50,7 @@ export function SuggestionCard({
 						<Skeleton className="size-full rounded-none" />
 					) : coverUrl ? (
 						<img
-							// TMDB entrega el original, que pesa más de 1 MB.
-							src={coverUrl.replace("/t/p/original/", "/t/p/w500/")}
+							src={coverSrc(coverUrl)}
 							alt={`Portada de ${title}`}
 							className="size-full object-cover"
 							loading="lazy"

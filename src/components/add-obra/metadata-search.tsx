@@ -2,6 +2,7 @@ import { ArrowLeft, Loader2, Search } from "lucide-react";
 import { TypeIcons } from "@/components/icon-maps";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { coverSrc } from "@/lib/cover";
 import type {
 	MetadataDirectUrlFallback,
 	MetadataSearchResult,
@@ -172,7 +173,7 @@ function MetadataResult({
 		>
 			{result.coverUrl ? (
 				<img
-					src={result.coverUrl}
+					src={coverSrc(result.coverUrl)}
 					alt={`Portada de ${result.title}`}
 					className="h-16 w-11 rounded-md object-cover flex-shrink-0"
 					loading="lazy"
