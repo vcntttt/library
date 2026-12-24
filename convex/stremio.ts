@@ -521,11 +521,13 @@ export const linkAdded = internalMutation({
 	args: { userId: v.id("users") },
 	returns: v.null(),
 	handler: async (ctx, { userId }) => {
-		const rows = await ctx.db
-			.query("stremioImports")
-			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
-			.collect();
-		const obras = await userObras(ctx, userId);
+		const [rows, obras] = await Promise.all([
+			ctx.db
+				.query("stremioImports")
+				.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+				.collect(),
+			userObras(ctx, userId),
+		]);
 		await Promise.all(
 			rows.map(async (row) => {
 				if (row.obraId) return;
