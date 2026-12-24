@@ -17,7 +17,7 @@ Una captura asociada a un documento de lectura, compuesta por un pasaje subrayad
 _Evitar_: Idea, cita, flashcard.
 
 **Bandeja**:
-Lo que las integraciones encontraron y todavía no es una obra: documentos de lectura sin enlazar y títulos de Jellyfin. Nada entra a la biblioteca hasta que la persona lo agrega o lo enlaza.
+Lo que las integraciones encontraron y todavía no es una obra: documentos de lectura sin enlazar y títulos vistos en Jellyfin o Stremio. Nada entra a la biblioteca hasta que la persona lo agrega o lo enlaza.
 _Evitar_: Inbox, sugerencias, galería.
 
 **Cita**:

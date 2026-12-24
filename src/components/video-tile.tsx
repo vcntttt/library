@@ -11,25 +11,50 @@ import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import { useCandidate } from "@/components/reading/reading-document-card";
 import { SuggestionCard } from "@/components/suggestion-card";
 import { fetchMetadataDetails } from "@/lib/metadata/client";
+import type { MetadataSearchResult } from "@/lib/metadata/types";
 import type { ObraType } from "@/lib/types";
 
 type Suggestion = FunctionReturnType<
-	typeof convexApi.jellyfin.listSuggestions
+	typeof convexApi.videos.listSuggestions
 >[number];
+
+const watchedDay = new Intl.DateTimeFormat("es-CL", {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+	timeZone: "America/Santiago",
+});
 
 function describeWatched(item: Suggestion) {
 	if (!item.started) return "Sin empezar";
-	if (item.kind === "movie") return item.played ? "Vista" : "A medias";
+	const on = item.watchedAt ? ` el ${watchedDay.format(item.watchedAt)}` : "";
+	if (item.kind === "movie") {
+		return `${item.played ? "Vista" : "A medias"}${on}`;
+	}
+	// Sin lista de episodios no hay cuenta que mostrar.
+	if (!item.episodesTotal) return `Vista por última vez${on}`;
 	return `${item.episodesWatched} de ${item.episodesTotal} capítulos`;
 }
 
-// Una serie o película de Jellyfin que aún no está en la biblioteca.
-export function JellyfinTile({ item }: { item: Suggestion }) {
+// La ficha de TMDB ya identificada, que se usa tal cual. El anime se busca en AniList.
+function knownCandidate(
+	item: Suggestion,
+	type: ObraType,
+): MetadataSearchResult | undefined {
+	if (type === "anime" || !("coverUrl" in item) || !item.tmdbId) return;
+	const { tmdbId: id, title, year, coverUrl } = item;
+	return { source: "tmdb", id, title, year, coverUrl };
+}
+
+// Una serie o película de Jellyfin o Stremio que aún no está en la biblioteca.
+export function VideoTile({ item }: { item: Suggestion }) {
 	const type: ObraType = item.isAnime ? "anime" : item.kind;
-	const candidate = useCandidate(item, type);
+	const known = knownCandidate(item, type);
+	const searched = useCandidate(known ? { title: "" } : item, type);
+	const candidate = known ?? searched;
 	const createObra = useMutation(convexApi.obras.create);
 	const removeObra = useMutation(convexApi.obras.remove);
-	const link = useMutation(convexApi.jellyfin.link);
+	const link = useMutation(convexApi.videos.link);
 	const token = useAuthToken();
 	const { openAdd } = useObraActions();
 	const [isBusy, setIsBusy] = useState(false);

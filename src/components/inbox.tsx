@@ -8,7 +8,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { ContextAction } from "@/components/action-context-menu";
 import { buildCreateInput } from "@/components/add-obra/obra-draft";
-import { JellyfinTile } from "@/components/jellyfin-tile";
 import { useObraActions } from "@/components/obra-actions";
 import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import {
@@ -19,6 +18,7 @@ import {
 import { SUGGESTION_GRID, SuggestionCard } from "@/components/suggestion-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { VideoTile } from "@/components/video-tile";
 import { copyText } from "@/lib/clipboard";
 import { fetchMetadataDetails } from "@/lib/metadata/client";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
@@ -26,11 +26,12 @@ import { datesForStatus } from "@/lib/reading/dates";
 import { parseFileName } from "@/lib/reading/matching";
 import type { Obra } from "@/lib/types";
 
-// Todo lo que KOReader y Jellyfin encontraron y falta agregar a la biblioteca.
+// Todo lo que KOReader, Jellyfin y Stremio encontraron y falta agregar a la biblioteca.
 export function Inbox() {
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
-	const videos = useQuery(convexApi.jellyfin.listSuggestions, {});
+	const videos = useQuery(convexApi.videos.listSuggestions, {});
+	const stremio = useQuery(convexApi.stremio.status);
 	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
 	const unlinkedCount =
 		documents &&
@@ -55,6 +56,12 @@ export function Inbox() {
 				</Button>
 			</div>
 
+			{stremio?.lastError && (
+				<p role="alert" className="text-sm text-destructive">
+					Stremio: {stremio.lastError}
+				</p>
+			)}
+
 			{visible === undefined || videos === undefined || obras === undefined ? (
 				<div className={SUGGESTION_GRID}>
 					{["a", "b", "c", "d", "e"].map((key) => (
@@ -63,12 +70,12 @@ export function Inbox() {
 				</div>
 			) : visible.length + videos.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					Todo lo que leíste y tienes en Jellyfin ya está en tu biblioteca.
+					Todo lo que leíste y viste ya está en tu biblioteca.
 				</p>
 			) : (
 				<div className={SUGGESTION_GRID}>
 					{videos.map((item) => (
-						<JellyfinTile key={item._id} item={item} />
+						<VideoTile key={item._id} item={item} />
 					))}
 					{visible.map((document) =>
 						document.obraId ? (

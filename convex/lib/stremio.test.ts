@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
 	getImdbId,
-	getImportedStatus,
-	mergeImportedProgress,
-	mergeImportedWatchMetadata,
 	parseStremioEntries,
 	parseStremioItems,
 	sanitizedStremioError,
@@ -124,38 +121,6 @@ describe("Stremio import invariants", () => {
 		expect(shouldImportStremioItem(10, 10)).toBe(false);
 		expect(shouldImportStremioItem(11, 10)).toBe(false);
 		expect(shouldImportStremioItem(10, 11)).toBe(true);
-	});
-
-	it("never reduces imported series progress and does not finish a caught-up ongoing series", () => {
-		expect(mergeImportedProgress(8, 10, 6, 8)).toEqual({
-			current: 8,
-			total: 10,
-		});
-		expect(getImportedStatus("series", false, "Returning Series", 10, 10)).toBe(
-			"in-progress",
-		);
-		expect(getImportedStatus("series", false, "Ended", 10, 10)).toBe(
-			"finished",
-		);
-		expect(getImportedStatus("movie", true)).toBe("finished");
-	});
-
-	it("preserves known metadata while refreshing provider availability", () => {
-		const merged = mergeImportedWatchMetadata(
-			{
-				seasons: 3,
-				episodes: 42,
-				watchProviders: ["Old provider"],
-				description: "Manual context",
-			},
-			{ seasons: 4, episodes: 50, watchProviders: ["Netflix", "Max"] },
-		);
-		expect(merged).toEqual({
-			seasons: 3,
-			episodes: 42,
-			watchProviders: ["Netflix", "Max"],
-			description: "Manual context",
-		});
 	});
 
 	it("extracts only IMDb IDs and sanitizes rate-limit details", () => {

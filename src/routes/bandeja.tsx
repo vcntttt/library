@@ -12,7 +12,7 @@ function InboxPage() {
 		<ReadingIntegrationGate
 			title="Bandeja"
 			loginDescription="Inicia sesión para ver lo que falta agregar."
-			disabledDescription="Las integraciones con KOReader y Jellyfin no están habilitadas para este usuario."
+			disabledDescription="Las integraciones con KOReader, Jellyfin y Stremio no están habilitadas para este usuario."
 		>
 			<main className="min-h-[calc(100vh-3.5rem)]">
 				<div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
@@ -21,7 +21,8 @@ function InboxPage() {
 							Bandeja
 						</h1>
 						<p className="max-w-2xl text-xs text-muted-foreground">
-							Lo que KOReader y Jellyfin encontraron y falta en tu biblioteca.
+							Lo que KOReader, Jellyfin y Stremio encontraron y falta en tu
+							biblioteca.
 						</p>
 					</header>
 					<Inbox />

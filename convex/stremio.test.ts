@@ -73,7 +73,7 @@ describe("sincronización incremental de Stremio", () => {
 			expect(imported).toHaveLength(1);
 			expect(imported[0]?.args.item).toMatchObject({
 				imdbId: "tt0000002",
-				watchedMovie: true,
+				played: true,
 			});
 			expect(
 				writes.find(

@@ -1,67 +1,17 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
+import { internalAction, internalMutation } from "./_generated/server";
+import { type RawJellyfinItem, toJellyfinItems } from "./lib/jellyfin";
 import {
-	internalAction,
-	internalMutation,
-	type MutationCtx,
-	mutation,
-	query,
-} from "./_generated/server";
-import {
-	isIntegrationOwner,
-	requireIntegrationOwner,
-} from "./lib/integrationOwner";
-import {
-	findObraForJellyfin,
-	getJellyfinPatch,
-	type RawJellyfinItem,
-	toJellyfinItems,
-} from "./lib/jellyfin";
+	applyVideoProgress,
+	findObraForVideo,
+	videoFields,
+} from "./lib/video";
 
 const itemValidator = v.object({
 	itemId: v.string(),
 	kind: v.union(v.literal("series"), v.literal("movie")),
-	title: v.string(),
-	originalTitle: v.optional(v.string()),
-	year: v.optional(v.number()),
-	tmdbId: v.optional(v.string()),
-	isAnime: v.boolean(),
-	ended: v.boolean(),
-	started: v.boolean(),
-	played: v.boolean(),
-	episodesTotal: v.number(),
-	episodesWatched: v.number(),
-});
-
-// Lo que está en Jellyfin y aún no es una obra, para sugerirlo.
-export const listSuggestions = query({
-	args: {},
-	handler: async (ctx) => {
-		if (!(await isIntegrationOwner(ctx))) return [];
-		const userId = await requireIntegrationOwner(ctx);
-		const items = await ctx.db
-			.query("jellyfinItems")
-			.withIndex("by_user_item", (q) => q.eq("userId", userId))
-			.collect();
-		return items.filter((item) => !item.obraId);
-	},
-});
-
-export const link = mutation({
-	args: { id: v.id("jellyfinItems"), obraId: v.id("obras") },
-	handler: async (ctx, { id, obraId }) => {
-		const userId = await requireIntegrationOwner(ctx);
-		const [item, obra] = await Promise.all([
-			ctx.db.get(id),
-			ctx.db.get(obraId),
-		]);
-		if (item?.userId !== userId || obra?.userId !== userId) {
-			throw new Error("No autorizado.");
-		}
-		await ctx.db.patch(id, { obraId });
-		await applyProgress(ctx, obra, item);
-	},
+	...videoFields,
 });
 
 export const sync = internalAction({
@@ -132,7 +82,7 @@ export const apply = internalMutation({
 			// Si la obra se borró, el título vuelve a sugerirse.
 			let obra = row?.obraId ? obraById.get(row.obraId) : undefined;
 			if (!obra) {
-				const match = findObraForJellyfin(item, obras);
+				const match = findObraForVideo(item, obras);
 				if (match && !taken.has(match._id)) obra = match;
 			}
 			if (obra) taken.add(obra._id);
@@ -145,7 +95,7 @@ export const apply = internalMutation({
 			};
 			if (row) await ctx.db.replace(row._id, values);
 			else await ctx.db.insert("jellyfinItems", values);
-			if (obra) await applyProgress(ctx, obra, item);
+			if (obra) await applyVideoProgress(ctx, obra, item);
 		});
 		// `map` ya recorrió todos los ítems: lo que queda dejó de estar en Jellyfin.
 		await Promise.all([
@@ -155,12 +105,3 @@ export const apply = internalMutation({
 		return null;
 	},
 });
-
-async function applyProgress(
-	ctx: MutationCtx,
-	obra: Doc<"obras">,
-	item: Parameters<typeof getJellyfinPatch>[1],
-) {
-	const patch = getJellyfinPatch(obra, item, Date.now());
-	if (patch) await ctx.db.patch(obra._id, patch);
-}

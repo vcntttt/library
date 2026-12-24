@@ -1,6 +1,7 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { videoFields } from "./lib/video";
 import {
 	mangaChapterSourceValidator,
 	metadataSourceValidator,
@@ -309,16 +310,7 @@ export default defineSchema({
 		itemId: v.string(),
 		serverId: v.string(),
 		kind: v.union(v.literal("series"), v.literal("movie")),
-		title: v.string(),
-		originalTitle: v.optional(v.string()),
-		year: v.optional(v.number()),
-		tmdbId: v.optional(v.string()),
-		isAnime: v.boolean(),
-		ended: v.boolean(),
-		started: v.boolean(),
-		played: v.boolean(),
-		episodesTotal: v.number(),
-		episodesWatched: v.number(),
+		...videoFields,
 		obraId: v.optional(v.id("obras")),
 		updatedAt: v.number(),
 	}).index("by_user_item", ["userId", "itemId"]),
@@ -329,6 +321,8 @@ export default defineSchema({
 		accountEmail: v.optional(v.string()),
 		stremioId: v.string(),
 		mtime: v.number(),
+		...videoFields,
+		coverUrl: v.optional(v.string()),
 		obraId: v.optional(v.id("obras")),
 		updatedAt: v.number(),
 	})

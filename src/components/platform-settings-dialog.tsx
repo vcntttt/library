@@ -166,8 +166,8 @@ function StremioConnection() {
 		<section className="space-y-3 border-t border-border pt-5">
 			<h2 className="font-medium">Sincronizar con Stremio</h2>
 			<p className="text-sm text-muted-foreground">
-				Importa lo que ves y actualiza tu progreso cada hora, aunque Library
-				esté cerrada.
+				Cada hora actualiza tu progreso y deja en la Bandeja lo que aún no está
+				en tu biblioteca.
 			</p>
 			{status === undefined ? (
 				<Skeleton className="h-20 w-full" />
@@ -252,7 +252,7 @@ function StremioLoginForm({
 			</div>
 			<p className="text-xs text-muted-foreground">
 				Usamos tu contraseña para iniciar sesión; no la guardamos. La conexión
-				importa tu actividad disponible sin modificar Stremio.
+				lee tu actividad sin modificar Stremio.
 			</p>
 			<Button type="submit" disabled={busy}>
 				{busy ? "Conectando…" : "Conectar Stremio"}

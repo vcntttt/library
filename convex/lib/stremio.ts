@@ -1,5 +1,3 @@
-import type { Doc } from "../_generated/dataModel";
-
 export interface StremioLibraryItem {
 	_id: string;
 	mtime: number;
@@ -140,40 +138,6 @@ export function mergeImportedProgress(
 	return {
 		current: Math.max(current ?? 0, incomingCurrent),
 		total: Math.max(total ?? 0, incomingTotal),
-	};
-}
-
-export function getImportedStatus(
-	type: "movie" | "series",
-	watchedMovie: boolean,
-	seriesStatus?: string,
-	progressCurrent?: number,
-	progressTotal?: number,
-): "in-progress" | "finished" {
-	if (type === "movie") return watchedMovie ? "finished" : "in-progress";
-	return seriesStatus === "Ended" &&
-		progressTotal !== undefined &&
-		progressTotal > 0 &&
-		(progressCurrent ?? 0) >= progressTotal
-		? "finished"
-		: "in-progress";
-}
-
-export function mergeImportedWatchMetadata(
-	existing: Doc<"obras">["metadata"],
-	incoming: {
-		seasons?: number;
-		episodes?: number;
-		watchProviders: string[];
-		status?: string;
-	},
-): NonNullable<Doc<"obras">["metadata"]> {
-	return {
-		...existing,
-		seasons: existing?.seasons ?? incoming.seasons,
-		episodes: existing?.episodes ?? incoming.episodes,
-		watchProviders: incoming.watchProviders,
-		status: incoming.status ?? existing?.status,
 	};
 }
 

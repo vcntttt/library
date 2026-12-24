@@ -1,6 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { makeFunctionReference } from "convex/server";
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { getMetadataDetails } from "../src/lib/metadata/providers";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -16,9 +16,6 @@ import {
 } from "./_generated/server";
 import {
 	getImdbId,
-	getImportedStatus,
-	mergeImportedProgress,
-	mergeImportedWatchMetadata,
 	parseStremioEntries,
 	parseStremioItems,
 	sanitizedStremioError,
@@ -26,6 +23,11 @@ import {
 	stremioItemHasStarted,
 } from "./lib/stremio";
 import { countWatchedEpisodes, type StremioVideo } from "./lib/stremioProgress";
+import {
+	applyVideoProgress,
+	findObraForVideo,
+	videoFields,
+} from "./lib/video";
 
 const HOUR = 60 * 60 * 1000;
 const COOLDOWN = 15 * 60 * 1000;
@@ -38,27 +40,9 @@ const mediaPayload = v.object({
 	imdbId: v.string(),
 	stremioId: v.string(),
 	mtime: v.number(),
-	name: v.string(),
-	position: v.optional(v.number()),
-	videoId: v.optional(v.string()),
-	watchedMovie: v.boolean(),
-	progressCurrent: v.optional(v.number()),
-	progressTotal: v.optional(v.number()),
-	progressSeasons: v.optional(
-		v.array(v.object({ seasonNumber: v.number(), episodeCount: v.number() })),
-	),
-	metadata: v.object({
-		title: v.string(),
-		year: v.optional(v.number()),
-		poster: v.optional(v.string()),
-		tmdbId: v.string(),
-		seasons: v.optional(v.number()),
-		episodes: v.optional(v.number()),
-		watchProviders: v.array(v.string()),
-		status: v.optional(v.string()),
-	}),
+	coverUrl: v.optional(v.string()),
+	...videoFields,
 });
-
 const beginConnectRef = makeFunctionReference<
 	"mutation",
 	{ userId: Id<"users"> },
@@ -106,34 +90,17 @@ const checkpointRef = makeFunctionReference<
 	{ userId: Id<"users">; version: number; mtime: number; stremioId: string },
 	null
 >("stremio:checkpoint");
-type ImportedMedia = {
-	type: "movie" | "series";
-	imdbId: string;
-	stremioId: string;
-	mtime: number;
-	name: string;
-	position?: number;
-	videoId?: string;
-	watchedMovie: boolean;
-	progressCurrent?: number;
-	progressTotal?: number;
-	progressSeasons?: { seasonNumber: number; episodeCount: number }[];
-	metadata: {
-		title: string;
-		year?: number;
-		poster?: string;
-		tmdbId: string;
-		seasons?: number;
-		episodes?: number;
-		watchProviders: string[];
-		status?: string;
-	};
-};
+type ImportedMedia = Infer<typeof mediaPayload>;
 const applyItemRef = makeFunctionReference<
 	"mutation",
 	{ userId: Id<"users">; version: number; item: ImportedMedia },
 	boolean
 >("stremio:applyItem");
+const linkAddedRef = makeFunctionReference<
+	"mutation",
+	{ userId: Id<"users"> },
+	null
+>("stremio:linkAdded");
 const syncUserRef = makeFunctionReference<
 	"action",
 	{ userId: Id<"users">; force: boolean; expectedVersion?: number },
@@ -502,19 +469,25 @@ export const finishSync = internalMutation({
 	},
 });
 
+// Guarda lo visto. Si es una obra que ya está, la pone al día; si no, queda como sugerencia.
 export const applyItem = internalMutation({
 	args: { userId: v.id("users"), version: v.number(), item: mediaPayload },
 	returns: v.boolean(),
 	handler: async (ctx, { userId, version, item }) => {
-		const connectionRow = await connection(ctx, userId);
+		const [connectionRow, imported] = await Promise.all([
+			connection(ctx, userId),
+			ctx.db
+				.query("stremioImports")
+				.withIndex("by_user_type_imdb", (q) =>
+					q
+						.eq("userId", userId)
+						.eq("type", item.type)
+						.eq("imdbId", item.imdbId),
+				)
+				.unique(),
+		]);
 		if (!connectionRow?.authKey || connectionRow.version !== version)
 			return false;
-		const imported = await ctx.db
-			.query("stremioImports")
-			.withIndex("by_user_type_imdb", (q) =>
-				q.eq("userId", userId).eq("type", item.type).eq("imdbId", item.imdbId),
-			)
-			.unique();
 		if (
 			!shouldImportStremioItem(
 				imported?.accountEmail === connectionRow.email
@@ -524,129 +497,46 @@ export const applyItem = internalMutation({
 			)
 		)
 			return true;
-		const linked = imported?.obraId ? await ctx.db.get(imported.obraId) : null;
-		const ownedLink =
-			linked?.userId === userId &&
-			linked.type === item.type &&
-			linked.externalSource === "tmdb" &&
-			linked.externalId === item.metadata.tmdbId
-				? linked
-				: null;
-		const existing =
-			ownedLink ??
-			(await ctx.db
-				.query("obras")
-				.withIndex("by_user_external_source_id_type", (q) =>
-					q
-						.eq("userId", userId)
-						.eq("externalSource", "tmdb")
-						.eq("externalId", item.metadata.tmdbId)
-						.eq("type", item.type),
-				)
-				.first());
-		let obraId = existing?._id;
-		const now = Date.now();
-		const canReplaceStatus =
-			!existing ||
-			(existing.status !== "paused" &&
-				existing.status !== "dropped" &&
-				existing.status !== "hiatus" &&
-				existing.status !== "finished");
-		const importedStatus = getImportedStatus(
-			item.type,
-			item.watchedMovie,
-			item.metadata.status,
-			item.progressCurrent,
-			item.progressTotal,
-		);
-		const nextStatus =
-			canReplaceStatus && importedStatus === "finished"
-				? "finished"
-				: canReplaceStatus
-					? "in-progress"
-					: (existing?.status ?? "in-progress");
-		const progress = mergeImportedProgress(
-			existing?.progressCurrent,
-			existing?.progressTotal,
-			item.type === "series" ? item.progressCurrent : undefined,
-			item.type === "series" ? item.progressTotal : undefined,
-		);
-		const progressSeasons = mergeProgressSeasons(
-			existing?.progressSeasons,
-			item.progressSeasons,
-		);
-		if (existing) {
-			const patch: Partial<Doc<"obras">> = {
-				stremioMtime: item.mtime,
-				stremioPosition: item.position,
-				stremioVideoId: item.videoId,
-				metadata: mergeImportedWatchMetadata(existing.metadata, item.metadata),
-				updatedAt: now,
-			};
-			if (item.type === "series" && item.progressCurrent !== undefined) {
-				patch.progressCurrent = progress.current;
-				patch.progressTotal = progress.total;
-				patch.progressSeasons = progressSeasons;
-			}
-			if (canReplaceStatus) {
-				patch.status = nextStatus;
-				patch.startedAt = existing.startedAt ?? now;
-				if (nextStatus === "finished") {
-					patch.finishedAt = existing.finishedAt ?? now;
-					if (!existing.reviewStatus) {
-						patch.reviewStatus = existing.review ? "completed" : "pending";
-						if (!existing.review) patch.reviewRequestedAt = now;
-					}
-				}
-			}
-			await ctx.db.patch(existing._id, patch);
-		} else {
-			obraId = await ctx.db.insert("obras", {
-				userId,
-				title: item.metadata.title,
-				type: item.type,
-				status: nextStatus,
-				tags: [],
-				reviewStatus: nextStatus === "finished" ? "pending" : undefined,
-				reviewRequestedAt: nextStatus === "finished" ? now : undefined,
-				externalSource: "tmdb",
-				externalId: item.metadata.tmdbId,
-				year: item.metadata.year,
-				coverUrl: item.metadata.poster,
-				metadata: {
-					seasons: item.metadata.seasons,
-					episodes: item.metadata.episodes,
-					watchProviders: item.metadata.watchProviders,
-					status: item.metadata.status,
-				},
-				progressCurrent: item.type === "series" ? progress.current : undefined,
-				progressTotal: item.type === "series" ? progress.total : undefined,
-				progressSeasons: item.type === "series" ? progressSeasons : undefined,
-				stremioMtime: item.mtime,
-				stremioPosition: item.position,
-				stremioVideoId: item.videoId,
-				startedAt: now,
-				finishedAt: nextStatus === "finished" ? now : undefined,
-				createdAt: now,
-				updatedAt: now,
-			});
+		const video = { ...item, kind: item.type };
+		let obra = imported?.obraId ? await ctx.db.get(imported.obraId) : null;
+		if (obra?.userId !== userId) {
+			obra = findObraForVideo(video, await userObras(ctx, userId)) ?? null;
 		}
 		const values = {
+			...item,
+			userId,
 			accountEmail: connectionRow.email,
-			stremioId: item.stremioId,
-			mtime: item.mtime,
-			obraId,
+			obraId: obra?._id,
 			updatedAt: Date.now(),
 		};
-		if (imported) await ctx.db.patch(imported._id, values);
-		else
-			await ctx.db.insert("stremioImports", {
-				userId,
-				type: item.type,
-				imdbId: item.imdbId,
-				...values,
-			});
+		if (imported) await ctx.db.replace(imported._id, values);
+		else await ctx.db.insert("stremioImports", values);
+		if (obra) await applyVideoProgress(ctx, obra, video);
 		return true;
+	},
+});
+
+// Enlaza las sugerencias cuya obra se agregó por otro camino.
+export const linkAdded = internalMutation({
+	args: { userId: v.id("users") },
+	returns: v.null(),
+	handler: async (ctx, { userId }) => {
+		const rows = await ctx.db
+			.query("stremioImports")
+			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+			.collect();
+		const obras = await userObras(ctx, userId);
+		await Promise.all(
+			rows.map(async (row) => {
+				if (row.obraId) return;
+				const video = { ...row, kind: row.type };
+				const obra = findObraForVideo(video, obras);
+				if (!obra) return;
+				await ctx.db.patch(row._id, { obraId: obra._id });
+				await applyVideoProgress(ctx, obra, video);
+			}),
+		);
+		return null;
 	},
 });
 
@@ -700,6 +590,9 @@ export const syncUser = internalAction({
 		let cursorMtime = claim.checkpointMtime;
 		let cursorId = claim.checkpointId;
 		try {
+			// Sin ella fallaría cada título por separado y la sincronización parecería correcta.
+			if (!process.env.TMDB_API_KEY)
+				throw new Error("Falta configurar TMDB_API_KEY en el servidor.");
 			const meta = await stremioRequest("datastoreMeta", {
 				authKey: claim.authKey,
 				collection: "libraryItem",
@@ -752,24 +645,25 @@ export const syncUser = internalAction({
 									item.type === "series" && item.state?.watched
 										? await resolveSeriesProgress(imdbId, item.state.watched)
 										: undefined;
+								const watchedMovie =
+									item.type === "movie" &&
+									((item.state?.flaggedWatched ?? 0) > 0 ||
+										(item.state?.timesWatched ?? 0) > 0);
 								const applied = await ctx.runMutation(applyItemRef, {
 									userId,
 									version: claim.version,
 									item: {
+										...metadata,
 										type: item.type,
 										imdbId,
 										stremioId: item._id,
 										mtime: entry.mtime,
-										name: item.name,
-										position: item.state?.timeOffset,
-										videoId: item.state?.video_id ?? item.state?.videoId,
-										watchedMovie:
-											item.type === "movie" &&
-											((item.state?.flaggedWatched ?? 0) > 0 ||
-												(item.state?.timesWatched ?? 0) > 0),
-										progressCurrent: seriesProgress?.current,
-										progressTotal: seriesProgress?.total,
-										metadata,
+										originalTitle: item.name,
+										started: true,
+										played: watchedMovie,
+										episodesTotal: seriesProgress?.total ?? 0,
+										episodesWatched: seriesProgress?.current ?? 0,
+										watchedAt: item.state?.lastWatched ?? entry.mtime,
 									},
 								});
 								if (!applied) return null;
@@ -809,6 +703,7 @@ export const syncUser = internalAction({
 					});
 				}
 			}
+			await ctx.runMutation(linkAddedRef, { userId });
 			await ctx.runMutation(finishSyncRef, {
 				userId,
 				version: claim.version,
@@ -838,26 +733,11 @@ async function requireUserId(
 	return userId;
 }
 
-function mergeProgressSeasons(
-	existing: Doc<"obras">["progressSeasons"],
-	incoming: { seasonNumber: number; episodeCount: number }[] | undefined,
-): Doc<"obras">["progressSeasons"] {
-	if (!incoming) return existing;
-	const counts = new Map(
-		(existing ?? []).map(({ seasonNumber, episodeCount }) => [
-			seasonNumber,
-			episodeCount,
-		]),
-	);
-	for (const { seasonNumber, episodeCount } of incoming) {
-		counts.set(
-			seasonNumber,
-			Math.max(counts.get(seasonNumber) ?? 0, episodeCount),
-		);
-	}
-	return [...counts]
-		.map(([seasonNumber, episodeCount]) => ({ seasonNumber, episodeCount }))
-		.sort((a, b) => a.seasonNumber - b.seasonNumber);
+function userObras(ctx: MutationCtx, userId: Id<"users">) {
+	return ctx.db
+		.query("obras")
+		.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+		.collect();
 }
 
 async function connection(
@@ -936,12 +816,14 @@ async function resolveTmdb(imdbId: string, type: "movie" | "series") {
 	return {
 		title: details.title ?? "Sin título",
 		year: details.year,
-		poster: details.coverUrl,
+		coverUrl: details.coverUrl,
 		tmdbId: String(match.id),
-		seasons: details.seasons,
-		episodes: details.episodes,
-		watchProviders: details.watchProviders ?? [],
-		status: details.status,
+		// Animación japonesa: en la biblioteca va como anime.
+		isAnime:
+			match.original_language === "ja" &&
+			Array.isArray(match.genre_ids) &&
+			match.genre_ids.includes(16),
+		ended: details.status === "Ended",
 	};
 }
 

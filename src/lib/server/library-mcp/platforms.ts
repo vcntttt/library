@@ -67,7 +67,7 @@ export function registerPlatformTools(
 		{
 			title: "Sincronizar Stremio",
 			description:
-				"Importa ahora lo visto en Stremio. Requiere una cuenta conectada desde la interfaz.",
+				"Lee ahora lo visto en Stremio: actualiza el progreso y sugiere lo que falta en la Bandeja. Requiere una cuenta conectada desde la interfaz.",
 		},
 		() =>
 			run(async () => {

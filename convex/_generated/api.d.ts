@@ -20,12 +20,14 @@ import type * as lib_readingProjection from "../lib/readingProjection.js";
 import type * as lib_stremio from "../lib/stremio.js";
 import type * as lib_stremioProgress from "../lib/stremioProgress.js";
 import type * as lib_validators from "../lib/validators.js";
+import type * as lib_video from "../lib/video.js";
 import type * as notifications from "../notifications.js";
 import type * as obras from "../obras.js";
 import type * as platforms from "../platforms.js";
 import type * as reading from "../reading.js";
 import type * as stremio from "../stremio.js";
 import type * as users from "../users.js";
+import type * as videos from "../videos.js";
 
 import type {
   ApiFromModules,
@@ -46,12 +48,14 @@ declare const fullApi: ApiFromModules<{
   "lib/stremio": typeof lib_stremio;
   "lib/stremioProgress": typeof lib_stremioProgress;
   "lib/validators": typeof lib_validators;
+  "lib/video": typeof lib_video;
   notifications: typeof notifications;
   obras: typeof obras;
   platforms: typeof platforms;
   reading: typeof reading;
   stremio: typeof stremio;
   users: typeof users;
+  videos: typeof videos;
 }>;
 
 /**
