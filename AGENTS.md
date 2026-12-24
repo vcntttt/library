@@ -9,6 +9,11 @@
 - **No editar generados:** `src/routeTree.gen.ts`, `convex/_generated/*`, `.output/`.
 - **Producto:** UI en español (enums de almacenamiento estables en inglés); ediciones de obras existentes guardan automáticamente (sin botón global «Guardar»); creación, borrado y búsqueda/aplicación externa sí piden confirmación. Notificaciones Discord viven en `~/dev/alfred`. Nuevas rutas usan `ssr: false` salvo necesidad explícita; usa `Date.now()` (`createdAt` inmutable, actualiza `updatedAt`).
 
+## Permisos
+
+- **Sin preguntar:** commits, push a `main` y a cualquier rama, PR, merge y despliegue, con el cambio terminado y verificado.
+- **Con confirmación:** force push y borrar datos.
+
 ## Verificación
 
 - `bun run check` (Biome + `scripts/check-conventions.mjs`), `bun run test`, E2E en `http://localhost:3100` sin versionar `test-results/` ni `playwright-report/`.
