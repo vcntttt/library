@@ -1,6 +1,8 @@
 import { api as convexApi } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { toast } from "sonner";
 import { useObraActions } from "@/components/obra-actions";
 import { ObraContextMenu } from "@/components/obra-context-menu";
 import { Button } from "@/components/ui/button";
@@ -8,6 +10,26 @@ import { Button } from "@/components/ui/button";
 export function PendingReviewSection() {
 	const reviews = useQuery(convexApi.obras.listPendingReviews, { limit: 12 });
 	const { openReview } = useObraActions();
+	const skipReview = useMutation(convexApi.obras.skipReview);
+	// Posponer la devuelve a pendiente: sirve para deshacer.
+	const snoozeReview = useMutation(convexApi.obras.snoozeReview);
+
+	const skip = async ({ id, title }: { id: Id<"obras">; title: string }) => {
+		try {
+			await skipReview({ id });
+		} catch {
+			toast.error(`No se pudo omitir la reseña de «${title}».`);
+			return;
+		}
+		toast.success("Reseña omitida", {
+			description: title,
+			action: {
+				label: "Deshacer",
+				onClick: () =>
+					snoozeReview({ id }).catch(() => toast.error("No se pudo deshacer.")),
+			},
+		});
+	};
 
 	if (reviews === undefined || reviews.length === 0) return null;
 
@@ -35,14 +57,25 @@ export function PendingReviewSection() {
 									{obra.title}
 								</p>
 							</div>
-							<Button
-								size="sm"
-								variant="secondary"
-								className="h-7 shrink-0 rounded-md px-2.5 text-xs"
-								onClick={() => openReview(obra)}
-							>
-								Escribir
-							</Button>
+							<div className="flex shrink-0 items-center gap-1">
+								<Button
+									size="sm"
+									variant="ghost"
+									className="h-7 rounded-md px-2 text-xs text-muted-foreground"
+									aria-label={`Omitir la reseña de ${obra.title}`}
+									onClick={() => void skip(obra)}
+								>
+									Omitir
+								</Button>
+								<Button
+									size="sm"
+									variant="secondary"
+									className="h-7 rounded-md px-2.5 text-xs"
+									onClick={() => openReview(obra)}
+								>
+									Escribir
+								</Button>
+							</div>
 						</div>
 					</ObraContextMenu>
 				))}
