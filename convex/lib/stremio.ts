@@ -108,14 +108,17 @@ export function parseStremioItems(value: unknown): StremioLibraryItem[] {
 	});
 }
 
-export function stremioItemHasStarted(item: StremioLibraryItem): boolean {
+// Menos que esto es haber abierto el título, no haberlo visto.
+const MIN_PLAYED_MS = 5 * 60 * 1000;
+
+export function stremioItemHasStarted({ state }: StremioLibraryItem): boolean {
 	return (
-		(item.state?.timeWatched ?? 0) > 0 ||
-		(item.state?.timeOffset ?? 0) > 0 ||
-		(item.state?.timesWatched ?? 0) > 0 ||
-		(item.state?.flaggedWatched ?? 0) > 0 ||
-		(item.state?.overallTimeWatched ?? 0) > 0 ||
-		Boolean(item.state?.watched)
+		(state?.timesWatched ?? 0) > 0 ||
+		(state?.flaggedWatched ?? 0) > 0 ||
+		Boolean(state?.watched) ||
+		// La posición no sirve: se puede saltar a la mitad sin ver nada.
+		Math.max(state?.timeWatched ?? 0, state?.overallTimeWatched ?? 0) >=
+			MIN_PLAYED_MS
 	);
 }
 

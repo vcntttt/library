@@ -116,6 +116,18 @@ describe("Stremio API payloads", () => {
 });
 
 describe("Stremio import invariants", () => {
+	it("no cuenta como visto lo que solo se abrió", () => {
+		const started = (state: Record<string, number>) => {
+			const [item] = parseStremioItems({
+				result: [{ _id: "tt1", name: "Movie", type: "movie", state }],
+			});
+			return item && stremioItemHasStarted(item);
+		};
+		expect(started({ timeWatched: 20_000, timeOffset: 3_600_000 })).toBe(false);
+		expect(started({ timeWatched: 20 * 60_000 })).toBe(true);
+		expect(started({ timeWatched: 20_000, flaggedWatched: 1 })).toBe(true);
+	});
+
 	it("imports only newer updates, making repeat syncs idempotent", () => {
 		expect(shouldImportStremioItem(undefined, 10)).toBe(true);
 		expect(shouldImportStremioItem(10, 10)).toBe(false);

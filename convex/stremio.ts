@@ -96,6 +96,11 @@ const applyItemRef = makeFunctionReference<
 	{ userId: Id<"users">; version: number; item: ImportedMedia },
 	boolean
 >("stremio:applyItem");
+const forgetItemRef = makeFunctionReference<
+	"mutation",
+	{ userId: Id<"users">; type: "movie" | "series"; imdbId: string },
+	null
+>("stremio:forgetItem");
 const linkAddedRef = makeFunctionReference<
 	"mutation",
 	{ userId: Id<"users"> },
@@ -516,6 +521,26 @@ export const applyItem = internalMutation({
 	},
 });
 
+// Retira la sugerencia de algo que en realidad no se ha visto. Lo ya enlazado se queda.
+export const forgetItem = internalMutation({
+	args: {
+		userId: v.id("users"),
+		type: v.union(v.literal("movie"), v.literal("series")),
+		imdbId: v.string(),
+	},
+	returns: v.null(),
+	handler: async (ctx, { userId, type, imdbId }) => {
+		const row = await ctx.db
+			.query("stremioImports")
+			.withIndex("by_user_type_imdb", (q) =>
+				q.eq("userId", userId).eq("type", type).eq("imdbId", imdbId),
+			)
+			.unique();
+		if (row && !row.obraId) await ctx.db.delete(row._id);
+		return null;
+	},
+});
+
 // Enlaza las sugerencias cuya obra se agregó por otro camino.
 export const linkAdded = internalMutation({
 	args: { userId: v.id("users") },
@@ -632,12 +657,15 @@ export const syncUser = internalAction({
 						const item = byId.get(entry.id);
 						if (!item)
 							throw new Error("Stremio no devolvió un elemento de biblioteca.");
-						if (
-							(item.type === "movie" || item.type === "series") &&
-							stremioItemHasStarted(item)
-						) {
+						if (item.type === "movie" || item.type === "series") {
 							const imdbId = getImdbId(item._id);
-							if (imdbId) {
+							if (imdbId && !stremioItemHasStarted(item)) {
+								await ctx.runMutation(forgetItemRef, {
+									userId,
+									type: item.type,
+									imdbId,
+								});
+							} else if (imdbId) {
 								const metadata = await resolveTmdb(imdbId, item.type);
 								if (!metadata)
 									throw new Error(
