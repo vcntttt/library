@@ -2,10 +2,11 @@ import { api as convexApi } from "@convex/_generated/api";
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Link2, Search } from "lucide-react";
+import { Image, Link2, Search } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { buildCreateInput } from "@/components/add-obra/obra-draft";
+import { CoverPickerDialog } from "@/components/cover-picker-dialog";
 import { useObraActions } from "@/components/obra-actions";
 import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import { useCandidate } from "@/components/reading/reading-document-card";
@@ -51,7 +52,10 @@ export function VideoTile({ item }: { item: Suggestion }) {
 	const type: ObraType = item.isAnime ? "anime" : item.kind;
 	const known = knownCandidate(item, type);
 	const searched = useCandidate(known ? { title: "" } : item, type);
-	const candidate = known ?? searched;
+	const found = known ?? searched;
+	const [coverUrl, setCoverUrl] = useState<string>();
+	const [isPickingCover, setIsPickingCover] = useState(false);
+	const candidate = found && { ...found, coverUrl: coverUrl ?? found.coverUrl };
 	const createObra = useMutation(convexApi.obras.create);
 	const removeObra = useMutation(convexApi.obras.remove);
 	const link = useMutation(convexApi.videos.link);
@@ -60,31 +64,25 @@ export function VideoTile({ item }: { item: Suggestion }) {
 	const [isBusy, setIsBusy] = useState(false);
 	const [isLinking, setIsLinking] = useState(false);
 
-	const searchOther = () =>
-		openAdd({
-			query: item.title,
-			type,
-			onAdded: (obraId) => void link({ id: item._id, obraId }),
-		});
-
 	// Crea la obra, la enlaza (el avance lo pone el servidor) y permite deshacer.
-	const add = async () => {
-		if (!candidate) return searchOther();
+	const addResult = async (selected: MetadataSearchResult) => {
 		setIsBusy(true);
 		try {
 			// Sin el detalle bastan los datos de la búsqueda.
-			const details = await fetchMetadataDetails(type, candidate, {
+			const details = await fetchMetadataDetails(type, selected, {
 				token,
 			}).catch(() => undefined);
-			const created = await createObra(
-				buildCreateInput(
-					{ type, selected: candidate, details: details ?? null },
+			const created = await createObra({
+				...buildCreateInput(
+					{ type, selected, details: details ?? null },
 					// El formato solo lo usan los libros.
 					{ format: "ebook" },
 					"backlog",
 					"",
 				),
-			);
+				// La portada del resultado es la que se vio al elegirlo.
+				...(selected.coverUrl && { coverUrl: selected.coverUrl }),
+			});
 			await link({ id: item._id, obraId: created.id });
 			toast.success(`«${created.title}» ya está en tu biblioteca`, {
 				action: {
@@ -100,6 +98,16 @@ export function VideoTile({ item }: { item: Suggestion }) {
 		setIsBusy(false);
 	};
 
+	const searchOther = () =>
+		openAdd({
+			query: item.title,
+			type,
+			onPick: addResult,
+			onAdded: (obraId) => void link({ id: item._id, obraId }),
+		});
+
+	const add = () => (candidate ? void addResult(candidate) : searchOther());
+
 	return (
 		<>
 			<SuggestionCard
@@ -109,6 +117,11 @@ export function VideoTile({ item }: { item: Suggestion }) {
 				isSearchingCover={candidate === undefined}
 				status={describeWatched(item)}
 				actions={[
+					{
+						label: "Cambiar portada…",
+						icon: Image,
+						onSelect: () => setIsPickingCover(true),
+					},
 					{
 						label: "Buscar otra edición…",
 						icon: Search,
@@ -123,10 +136,21 @@ export function VideoTile({ item }: { item: Suggestion }) {
 				primary={{
 					label: candidate === null ? "Buscar" : "Agregar",
 					isBusy: isBusy || candidate === undefined,
-					onSelect: () => void add(),
+					onSelect: add,
 					isAdd: true,
 				}}
 			/>
+			{isPickingCover && (
+				<CoverPickerDialog
+					type={type}
+					query={candidate?.title ?? item.title}
+					onClose={() => setIsPickingCover(false)}
+					onSelect={(url) => {
+						setCoverUrl(url);
+						setIsPickingCover(false);
+					}}
+				/>
+			)}
 			{isLinking && (
 				<LinkObraDialog
 					title={item.title}

@@ -3,11 +3,12 @@ import type { Id } from "@convex/_generated/dataModel";
 import { useAuthToken } from "@convex-dev/auth/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "convex/react";
-import { BookOpen, Copy, Link2, Search, Unlink } from "lucide-react";
+import { BookOpen, Copy, Image, Link2, Search, Unlink } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import type { ContextAction } from "@/components/action-context-menu";
 import { buildCreateInput } from "@/components/add-obra/obra-draft";
+import { CoverPickerDialog } from "@/components/cover-picker-dialog";
 import { useObraActions } from "@/components/obra-actions";
 import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import {
@@ -123,6 +124,8 @@ function useAddFromReading() {
 				status,
 				"",
 			),
+			// La portada del resultado es la que se vio al elegirlo.
+			...(result.coverUrl && { coverUrl: result.coverUrl }),
 			...dates,
 		});
 		// Crear una obra terminada fecha hoy por defecto: si no se sabe cuándo, queda vacío.
@@ -207,15 +210,20 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 	const { sourcePath, reading } = document;
 	const file = parseFileName(sourcePath);
 	const author = document.author ?? file.author;
-	const candidate = useCandidate({ title: file.title, author });
+	const found = useCandidate({ title: file.title, author });
+	const [coverUrl, setCoverUrl] = useState<string>();
+	const [isPickingCover, setIsPickingCover] = useState(false);
+	const candidate = found && { ...found, coverUrl: coverUrl ?? found.coverUrl };
 	const { isBusy, run, link } = useDocumentLink(document._id);
 	const addObra = useAddFromReading();
 	const { openAdd } = useObraActions();
 	const [isLinking, setIsLinking] = useState(false);
 
+	// La edición elegida entra igual que la sugerida: estado, fechas y enlace ya se saben.
 	const searchOther = () =>
 		openAdd({
 			query: file.title,
+			onPick: (result) => run(() => addObra(document, result)),
 			dates: reading,
 			onAdded: (added) => void link(added),
 		});
@@ -229,6 +237,11 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 				isSearchingCover={candidate === undefined}
 				status={describeReading(reading)}
 				actions={[
+					{
+						label: "Cambiar portada…",
+						icon: Image,
+						onSelect: () => setIsPickingCover(true),
+					},
 					{
 						label: "Buscar otra edición…",
 						icon: Search,
@@ -251,6 +264,19 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 					isAdd: true,
 				}}
 			/>
+			{isPickingCover && (
+				<CoverPickerDialog
+					type="book"
+					query={[candidate?.title ?? file.title, author]
+						.filter(Boolean)
+						.join(" ")}
+					onClose={() => setIsPickingCover(false)}
+					onSelect={(url) => {
+						setCoverUrl(url);
+						setIsPickingCover(false);
+					}}
+				/>
+			)}
 			{isLinking && (
 				<LinkObraDialog
 					title={file.title}

@@ -37,12 +37,14 @@ const metadataSourceByType: Record<
 	manhwa: "manhwaweb",
 };
 
-// Abre directo en la búsqueda de un libro y avisa qué obra quedó en la biblioteca.
+// Abre directo en la búsqueda para una sugerencia: quien la abre ya sabe el estado y agrega el resultado elegido.
 export interface AddObraSeed {
 	query: string;
-	dates?: ReadingDates;
 	// Libro si no se dice otra cosa.
 	type?: ObraType;
+	onPick: (result: MetadataSearchResult) => void;
+	// Solo para la creación manual, que pasa por el último paso.
+	dates?: ReadingDates;
 	onAdded: (obraId: Id<"obras">) => void;
 }
 
@@ -91,6 +93,11 @@ export function AddObraDialog({
 	};
 
 	const handleSelectResult = (result: MetadataSearchResult) => {
+		if (seed) {
+			handleOpenChange(false);
+			seed.onPick(result);
+			return;
+		}
 		metadata.selectResult(result);
 		setStep(3);
 	};
@@ -139,11 +146,11 @@ export function AddObraDialog({
 					<FinalStep
 						type={activeType}
 						metadata={metadata}
-						dates={seed?.dates}
 						onBack={() => {
 							metadata.clearSelection();
 							setStep(2);
 						}}
+						dates={seed?.dates}
 						onDone={() => handleOpenChange(false)}
 						onAdded={seed?.onAdded}
 					/>

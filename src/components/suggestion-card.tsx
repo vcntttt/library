@@ -50,6 +50,8 @@ export function SuggestionCard({
 						<Skeleton className="size-full rounded-none" />
 					) : coverUrl ? (
 						<img
+							// Al cambiar de portada no se queda la anterior mientras carga la nueva.
+							key={coverUrl}
 							src={coverSrc(coverUrl)}
 							alt={`Portada de ${title}`}
 							className="size-full object-cover"
