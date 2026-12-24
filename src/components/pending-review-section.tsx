@@ -12,7 +12,7 @@ export function PendingReviewSection() {
 	if (reviews === undefined || reviews.length === 0) return null;
 
 	return (
-		<section className="space-y-3 rounded-lg bg-primary/8 px-4 py-3.5">
+		<section className="space-y-2.25 rounded-lg bg-primary/8 px-4 py-2.5">
 			<div className="flex items-baseline justify-between gap-4">
 				<h2 className="font-serif text-lg font-medium tracking-tight text-foreground">
 					{reviews.length === 1

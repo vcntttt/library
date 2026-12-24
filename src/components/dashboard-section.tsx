@@ -21,7 +21,7 @@ const GRID_VARIANT_CLASSES: Record<
 > = {
 	default: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
 	grid: "grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5",
-	compact: "grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2",
+	compact: "grid grid-cols-1 gap-x-6 gap-y-0.75 sm:grid-cols-2",
 };
 
 export function DashboardSection({
@@ -40,7 +40,7 @@ export function DashboardSection({
 		canExpand && !expanded ? obras.slice(0, previewLimit) : obras;
 
 	return (
-		<section id={id} className={cn("space-y-3.5 scroll-mt-20", className)}>
+		<section id={id} className={cn("space-y-2.5 scroll-mt-20", className)}>
 			{title && (
 				<div className="flex items-baseline justify-between gap-4">
 					<div className="flex items-baseline gap-2">
@@ -63,7 +63,7 @@ export function DashboardSection({
 				</div>
 			)}
 			{visibleObras.length === 0 ? (
-				<div className="rounded-lg bg-muted/40 py-8 text-center">
+				<div className="rounded-lg bg-muted/40 py-6 text-center">
 					<p className="text-sm text-muted-foreground">{emptyMessage}</p>
 				</div>
 			) : variant === "poster" ? (
