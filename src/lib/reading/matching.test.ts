@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findObraMatch } from "./matching";
+import { findObraMatch, pickCandidate } from "./matching";
 
 const obra = (id: string, title: string, creator?: string) => ({
 	_id: id,
@@ -47,5 +47,56 @@ describe("findObraMatch", () => {
 				obra("2", "Dune: Mesías"),
 			]),
 		).toBeUndefined();
+	});
+});
+
+describe("pickCandidate", () => {
+	const rolon = (title: string) => ({ title, creator: "Gabriel Rolón" });
+
+	it("no ofrece otro libro del mismo autor", () => {
+		const detected = { title: "El duelo", author: "Gabriel Rolón" };
+		const other = rolon("Historias de diván. Diez relatos de vida");
+		expect(pickCandidate(detected, [other])).toBeNull();
+		expect(pickCandidate(detected, [other, rolon("El duelo")])?.title).toBe(
+			"El duelo",
+		);
+	});
+
+	it("no ofrece el libro de otro autor", () => {
+		expect(
+			pickCandidate(
+				{
+					title: "We Are the Nerds: The Birth and Tumultuous Life",
+					author: "Christine Lagorio-Chafkin",
+				},
+				[{ title: "A lei de potência", creator: "Sebastian Mallaby" }],
+			),
+		).toBeNull();
+	});
+
+	it("reconoce al autor escrito en otro idioma", () => {
+		expect(
+			pickCandidate(
+				{
+					title: "Las Meditaciones de Marco Aurelio: Filosofía Romana",
+					author: "Marcus Aurelius",
+				},
+				[
+					{
+						title: "Las Meditaciones de Marco Aurelio",
+						creator: "Marco Aurelio",
+					},
+				],
+			),
+		).not.toBeNull();
+	});
+
+	it("distingue temporadas", () => {
+		expect(
+			pickCandidate({ title: "Bakuman" }, [
+				{ title: "Bakuman. 2" },
+				{ title: "Bakuman." },
+			])?.title,
+		).toBe("Bakuman.");
 	});
 });

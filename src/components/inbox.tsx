@@ -200,9 +200,7 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 	const { sourcePath, reading } = document;
 	const file = parseFileName(sourcePath);
 	const author = document.author ?? file.author;
-	const candidate = useCandidate(
-		[file.title, author].filter(Boolean).join(" "),
-	);
+	const candidate = useCandidate({ title: file.title, author });
 	const { isBusy, run, link } = useDocumentLink(document._id);
 	const addObra = useAddFromReading();
 	const { openAdd } = useObraActions();

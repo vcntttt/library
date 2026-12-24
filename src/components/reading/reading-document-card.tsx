@@ -4,6 +4,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 import { searchMetadata } from "@/lib/metadata/client";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
+import { pickCandidate } from "@/lib/reading/matching";
 import type { ObraType } from "@/lib/types";
 
 export type ReadingDocumentView = FunctionReturnType<
@@ -27,31 +28,37 @@ export function describeReading(reading: ReadingDocumentView["reading"]) {
 	return percent >= 2 ? `${percent} % leído` : "Sin empezar";
 }
 
-// El resultado del buscador para este título, prefiriendo el año: `undefined` mientras busca,
-// `null` si no hay.
+// La ficha del buscador para lo detectado: `undefined` mientras busca, `null` si ninguna coincide.
 export function useCandidate(
-	query: string,
+	{
+		title,
+		originalTitle,
+		author,
+		year,
+	}: {
+		title: string;
+		originalTitle?: string;
+		author?: string;
+		year?: number;
+	},
 	type: ObraType = "book",
-	year?: number,
 ) {
 	const token = useAuthToken();
 	const [candidate, setCandidate] = useState<MetadataSearchResult | null>();
 	useEffect(() => {
+		const query = [title, author].filter(Boolean).join(" ");
 		if (!query || !token) return;
 		const controller = new AbortController();
 		searchMetadata(type, query, { token, signal: controller.signal })
 			.then(({ results }) =>
 				setCandidate(
-					results.find((result) => year && result.year === year) ??
-						results.find((result) => result.coverUrl) ??
-						results[0] ??
-						null,
+					pickCandidate({ title, originalTitle, author, year }, results),
 				),
 			)
 			.catch(() => {
 				if (!controller.signal.aborted) setCandidate(null);
 			});
 		return () => controller.abort();
-	}, [query, type, year, token]);
+	}, [title, originalTitle, author, year, type, token]);
 	return candidate;
 }

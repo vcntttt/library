@@ -26,7 +26,7 @@ function describeWatched(item: Suggestion) {
 // Una serie o película de Jellyfin que aún no está en la biblioteca.
 export function JellyfinTile({ item }: { item: Suggestion }) {
 	const type: ObraType = item.isAnime ? "anime" : item.kind;
-	const candidate = useCandidate(item.title, type, item.year);
+	const candidate = useCandidate(item, type);
 	const createObra = useMutation(convexApi.obras.create);
 	const removeObra = useMutation(convexApi.obras.remove);
 	const link = useMutation(convexApi.jellyfin.link);

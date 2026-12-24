@@ -13,6 +13,44 @@ interface MatchObra<Id> {
 	customCreator?: string;
 }
 
+interface Detected {
+	title: string;
+	originalTitle?: string;
+	author?: string;
+	year?: number;
+}
+
+// La ficha del buscador que sí es lo detectado: mismo título y, si se sabe, mismo autor; entre
+// ellas, la del año. `null` si ninguna: el primer resultado suele ser otra obra.
+export function pickCandidate<
+	Result extends {
+		title: string;
+		creator?: string;
+		year?: number;
+		coverUrl?: string;
+	},
+>(detected: Detected, results: readonly Result[]) {
+	const titles = [detected.title, detected.originalTitle ?? ""].flatMap(
+		titleKeys,
+	);
+	const author = words(detected.author);
+	const matches = results.filter(
+		(result) =>
+			sharesAuthor(author, words(result.creator)) &&
+			[isSameTitle, isCognateTitle].some((same) =>
+				titleKeys(result.title).some((key) =>
+					titles.some((title) => same(title, key)),
+				),
+			),
+	);
+	return (
+		matches.find((result) => detected.year && result.year === detected.year) ??
+		matches.find((result) => result.coverUrl) ??
+		matches[0] ??
+		null
+	);
+}
+
 // La obra que sin duda es este libro: título equivalente, o casi igual entre idiomas, y una sola
 // candidata. Ante la duda, ninguna.
 export function findObraMatch<Id>(
@@ -24,15 +62,7 @@ export function findObraMatch<Id>(
 	const author = words(document.author ?? file.author);
 	const candidates = obras.filter((obra) => {
 		if (obra.type !== "book") return false;
-		const obraAuthor = words(obra.customCreator ?? obra.creator);
-		if (
-			author.length > 0 &&
-			obraAuthor.length > 0 &&
-			!author.some((word) => obraAuthor.includes(word))
-		) {
-			return false;
-		}
-		return true;
+		return sharesAuthor(author, words(obra.customCreator ?? obra.creator));
 	});
 	// El título exacto manda; el parecido solo se mira cuando no hay ninguno.
 	for (const same of [isSameTitle, isCognateTitle]) {
@@ -79,6 +109,17 @@ const FILLER_WORDS = new Set(
 	"el la los las un una de del the an of".split(" "),
 );
 
+// Algún nombre en común, también entre idiomas («Aurelius», «Aurelio»). Si falta uno, no descarta.
+function sharesAuthor(a: string[], b: string[]) {
+	return (
+		a.length === 0 ||
+		b.length === 0 ||
+		a.some((word) =>
+			b.some((other) => word === other || isCognate(word, other)),
+		)
+	);
+}
+
 function isSameTitle(a: string[], b: string[]) {
 	return a.join(" ") === b.join(" ");
 }
@@ -106,6 +147,6 @@ function words(value: string | undefined): string[] {
 			.normalize("NFD")
 			.replace(/\p{Diacritic}/gu, "")
 			.toLocaleLowerCase()
-			.match(/[\p{L}\p{N}]{2,}/gu) ?? []
+			.match(/[\p{L}\p{N}]{2,}|\p{N}/gu) ?? []
 	);
 }
