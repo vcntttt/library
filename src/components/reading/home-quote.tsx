@@ -59,20 +59,18 @@ export function HomeQuote() {
 				key={entry.annotation._id}
 				className="flex min-h-28 animate-in items-center gap-4 fade-in duration-150"
 			>
-				<div className="h-24 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
-					{book?.coverUrl ? (
-						<img
-							src={coverSrc(book.coverUrl)}
-							alt=""
-							className="h-full w-full object-cover"
-						/>
-					) : (
-						<span className="flex h-full items-center justify-center text-xs text-muted-foreground">
-							—
-						</span>
-					)}
-				</div>
-				<div className="min-w-0 max-w-3xl space-y-1.5">
+				{book?.coverUrl ? (
+					<img
+						src={coverSrc(book.coverUrl)}
+						alt=""
+						className="h-auto w-16 shrink-0 rounded-md"
+					/>
+				) : (
+					<span className="flex h-24 w-16 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
+						—
+					</span>
+				)}
+				<div className="min-w-0 flex-1 space-y-1.5">
 					<blockquote className="break-words font-serif text-base leading-relaxed text-pretty transition-colors duration-150 group-hover:text-primary sm:text-lg">
 						{entry.annotation.text}
 					</blockquote>
