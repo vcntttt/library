@@ -27,7 +27,6 @@ export function useHighlights(enabled = true) {
 					annotation.documentId,
 					{
 						...describeBook(document?.title, obra),
-						obraId: obra?.id,
 						coverUrl: obra?.customCoverUrl ?? obra?.coverUrl,
 					},
 				];
