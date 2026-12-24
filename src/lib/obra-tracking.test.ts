@@ -6,8 +6,7 @@ const series = (progressCurrent: number) =>
 	({
 		type: "series",
 		status: "in-progress",
-		progressCurrent,
-		progressTotal: 20,
+		progress: { current: progressCurrent, total: 20 },
 		metadata: { episodes: 20, episodesAired: 10 },
 	}) as unknown as Obra;
 
