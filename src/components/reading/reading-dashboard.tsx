@@ -1,18 +1,15 @@
 import { api as convexApi } from "@convex/_generated/api";
 import { useAuthToken } from "@convex-dev/auth/react";
-import { Link } from "@tanstack/react-router";
 import { useQuery } from "convex/react";
 import { useState } from "react";
 import { ReadingGallery } from "@/components/reading/reading-gallery";
 import { Button } from "@/components/ui/button";
 
 export function ReadingDashboard() {
-	const documents = useQuery(convexApi.reading.listDocuments, { limit: 500 });
 	const syncRuns = useQuery(convexApi.reading.listSyncRuns, { limit: 1 });
 	const authToken = useAuthToken();
 	const [isSyncing, setIsSyncing] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
-	const unlinkedDocuments = documents?.filter((document) => !document.obraId);
 
 	const handleSync = async () => {
 		if (!authToken) {
@@ -60,7 +57,7 @@ export function ReadingDashboard() {
 							Lectura
 						</h1>
 						<p className="max-w-2xl text-xs text-muted-foreground">
-							Tus libros y subrayados de KOReader.
+							Tus subrayados de KOReader.
 						</p>
 					</div>
 					<Button
@@ -105,17 +102,6 @@ export function ReadingDashboard() {
 							</ul>
 						)}
 					</section>
-				)}
-
-				{unlinkedDocuments && unlinkedDocuments.length > 0 && (
-					<Link
-						to="/lectura/documentos"
-						className="block rounded-lg bg-muted/60 px-4 py-3 text-sm transition-colors hover:bg-muted"
-					>
-						{unlinkedDocuments.length === 1
-							? "1 libro todavía no está en tu biblioteca"
-							: `${unlinkedDocuments.length} libros todavía no están en tu biblioteca`}
-					</Link>
 				)}
 
 				<ReadingGallery />

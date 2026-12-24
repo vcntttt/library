@@ -15,10 +15,10 @@ import { Route as LecturaRouteImport } from './routes/lectura'
 import { Route as HealthRouteImport } from './routes/health'
 import { Route as ExplorarRouteImport } from './routes/explorar'
 import { Route as BibliotecaRouteImport } from './routes/biblioteca'
+import { Route as BandejaRouteImport } from './routes/bandeja'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LecturaIndexRouteImport } from './routes/lectura/index'
 import { Route as ObraObraIdRouteImport } from './routes/obra/$obraId'
-import { Route as LecturaDocumentosRouteImport } from './routes/lectura/documentos'
 import { Route as ApiReadingSyncRouteImport } from './routes/api/reading/sync'
 import { Route as ApiReadingContextRouteImport } from './routes/api/reading/context'
 import { Route as ApiMetadataSearchRouteImport } from './routes/api/metadata/search'
@@ -59,6 +59,11 @@ const BibliotecaRoute = BibliotecaRouteImport.update({
   path: '/biblioteca',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BandejaRoute = BandejaRouteImport.update({
+  id: '/bandeja',
+  path: '/bandeja',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -73,11 +78,6 @@ const ObraObraIdRoute = ObraObraIdRouteImport.update({
   id: '/obra/$obraId',
   path: '/obra/$obraId',
   getParentRoute: () => rootRouteImport,
-} as any)
-const LecturaDocumentosRoute = LecturaDocumentosRouteImport.update({
-  id: '/documentos',
-  path: '/documentos',
-  getParentRoute: () => LecturaRoute,
 } as any)
 const ApiReadingSyncRoute = ApiReadingSyncRouteImport.update({
   id: '/api/reading/sync',
@@ -130,13 +130,13 @@ const ApiInternalReadingSyncRoute = ApiInternalReadingSyncRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/lectura/documentos': typeof LecturaDocumentosRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
@@ -151,12 +151,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/lectura/documentos': typeof LecturaDocumentosRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura': typeof LecturaIndexRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
@@ -172,13 +172,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bandeja': typeof BandejaRoute
   '/biblioteca': typeof BibliotecaRoute
   '/explorar': typeof ExplorarRoute
   '/health': typeof HealthRoute
   '/lectura': typeof LecturaRouteWithChildren
   '/login': typeof LoginRoute
   '/mcp': typeof McpRoute
-  '/lectura/documentos': typeof LecturaDocumentosRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
@@ -195,13 +195,13 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/bandeja'
     | '/biblioteca'
     | '/explorar'
     | '/health'
     | '/lectura'
     | '/login'
     | '/mcp'
-    | '/lectura/documentos'
     | '/obra/$obraId'
     | '/lectura/'
     | '/api/metadata/details'
@@ -216,12 +216,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/bandeja'
     | '/biblioteca'
     | '/explorar'
     | '/health'
     | '/login'
     | '/mcp'
-    | '/lectura/documentos'
     | '/obra/$obraId'
     | '/lectura'
     | '/api/metadata/details'
@@ -236,13 +236,13 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/bandeja'
     | '/biblioteca'
     | '/explorar'
     | '/health'
     | '/lectura'
     | '/login'
     | '/mcp'
-    | '/lectura/documentos'
     | '/obra/$obraId'
     | '/lectura/'
     | '/api/metadata/details'
@@ -258,6 +258,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BandejaRoute: typeof BandejaRoute
   BibliotecaRoute: typeof BibliotecaRoute
   ExplorarRoute: typeof ExplorarRoute
   HealthRoute: typeof HealthRoute
@@ -320,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BibliotecaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/bandeja': {
+      id: '/bandeja'
+      path: '/bandeja'
+      fullPath: '/bandeja'
+      preLoaderRoute: typeof BandejaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -340,13 +348,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/obra/$obraId'
       preLoaderRoute: typeof ObraObraIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/lectura/documentos': {
-      id: '/lectura/documentos'
-      path: '/documentos'
-      fullPath: '/lectura/documentos'
-      preLoaderRoute: typeof LecturaDocumentosRouteImport
-      parentRoute: typeof LecturaRoute
     }
     '/api/reading/sync': {
       id: '/api/reading/sync'
@@ -415,12 +416,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface LecturaRouteChildren {
-  LecturaDocumentosRoute: typeof LecturaDocumentosRoute
   LecturaIndexRoute: typeof LecturaIndexRoute
 }
 
 const LecturaRouteChildren: LecturaRouteChildren = {
-  LecturaDocumentosRoute: LecturaDocumentosRoute,
   LecturaIndexRoute: LecturaIndexRoute,
 }
 
@@ -429,6 +428,7 @@ const LecturaRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BandejaRoute: BandejaRoute,
   BibliotecaRoute: BibliotecaRoute,
   ExplorarRoute: ExplorarRoute,
   HealthRoute: HealthRoute,

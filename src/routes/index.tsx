@@ -5,7 +5,6 @@ import { useQuery } from "convex/react";
 import { useId } from "react";
 import { AddObraButton } from "@/components/add-obra-button";
 import { DashboardSection } from "@/components/dashboard-section";
-import { JellyfinSuggestions } from "@/components/jellyfin-suggestions";
 import { PendingReviewSection } from "@/components/pending-review-section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isObraUpToDate } from "@/lib/metadata/format";
@@ -179,8 +178,6 @@ function DashboardAuthed() {
 					variant="poster"
 					emptyMessage="Empieza algo nuevo agregando una obra."
 				/>
-
-				<JellyfinSuggestions />
 
 				{followingOngoing.length > 0 && (
 					<DashboardSection

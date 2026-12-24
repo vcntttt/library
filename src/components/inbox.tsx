@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import type { ContextAction } from "@/components/action-context-menu";
 import { buildCreateInput } from "@/components/add-obra/obra-draft";
+import { JellyfinTile } from "@/components/jellyfin-tile";
 import { useObraActions } from "@/components/obra-actions";
 import { LinkObraDialog } from "@/components/reading/link-obra-dialog";
 import {
@@ -25,13 +26,16 @@ import { datesForStatus } from "@/lib/reading/dates";
 import { parseFileName } from "@/lib/reading/matching";
 import type { Obra } from "@/lib/types";
 
-export function ReadingDocuments() {
+// Todo lo que KOReader y Jellyfin encontraron y falta agregar a la biblioteca.
+export function Inbox() {
 	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
 	const obras = useQuery(convexApi.obras.list, { limit: 500 });
+	const videos = useQuery(convexApi.jellyfin.listSuggestions, {});
 	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
-	const unlinkedCount = documents?.filter(
-		(document) => !document.obraId,
-	).length;
+	const unlinkedCount =
+		documents &&
+		videos &&
+		documents.filter((document) => !document.obraId).length + videos.length;
 	const visible = documents?.filter(
 		(document) => !onlyUnlinked || !document.obraId,
 	);
@@ -51,18 +55,21 @@ export function ReadingDocuments() {
 				</Button>
 			</div>
 
-			{visible === undefined || obras === undefined ? (
+			{visible === undefined || videos === undefined || obras === undefined ? (
 				<div className={SUGGESTION_GRID}>
 					{["a", "b", "c", "d", "e"].map((key) => (
 						<Skeleton key={key} className="aspect-[2/3]" />
 					))}
 				</div>
-			) : visible.length === 0 ? (
+			) : visible.length + videos.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
-					Todo lo que leíste ya está en tu biblioteca.
+					Todo lo que leíste y tienes en Jellyfin ya está en tu biblioteca.
 				</p>
 			) : (
 				<div className={SUGGESTION_GRID}>
+					{videos.map((item) => (
+						<JellyfinTile key={item._id} item={item} />
+					))}
 					{visible.map((document) =>
 						document.obraId ? (
 							<LinkedTile

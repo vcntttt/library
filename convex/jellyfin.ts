@@ -125,7 +125,8 @@ export const apply = internalMutation({
 		const rowByItem = new Map(rows.map((row) => [row.itemId, row]));
 		const obraById = new Map(obras.map((obra) => [obra._id, obra]));
 		const taken = new Set(rows.map((row) => row.obraId));
-		for (const item of items) {
+		// El emparejamiento ocurre antes del primer `await`, así `taken` no admite duplicados.
+		const writes = items.map(async (item) => {
 			const row = rowByItem.get(item.itemId);
 			rowByItem.delete(item.itemId);
 			// Si la obra se borró, el título vuelve a sugerirse.
@@ -145,8 +146,12 @@ export const apply = internalMutation({
 			if (row) await ctx.db.replace(row._id, values);
 			else await ctx.db.insert("jellyfinItems", values);
 			if (obra) await applyProgress(ctx, obra, item);
-		}
-		for (const gone of rowByItem.values()) await ctx.db.delete(gone._id);
+		});
+		// `map` ya recorrió todos los ítems: lo que queda dejó de estar en Jellyfin.
+		await Promise.all([
+			...writes,
+			...Array.from(rowByItem.values(), (gone) => ctx.db.delete(gone._id)),
+		]);
 		return null;
 	},
 });

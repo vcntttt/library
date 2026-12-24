@@ -16,6 +16,10 @@ _Evitar_: Obra, libro, archivo de Calibre.
 Una captura asociada a un documento de lectura, compuesta por un pasaje subrayado y una nota personal opcional. Entra visible a la biblioteca, sin revisión previa; la persona puede ocultarla.
 _Evitar_: Idea, cita, flashcard.
 
+**Bandeja**:
+Lo que las integraciones encontraron y todavía no es una obra: documentos de lectura sin enlazar y títulos de Jellyfin. Nada entra a la biblioteca hasta que la persona lo agrega o lo enlaza.
+_Evitar_: Inbox, sugerencias, galería.
+
 **Cita**:
 Un pasaje de una obra que la persona decide conservar como fuente.
 _Evitar_: Highlight, anotación cruda.
