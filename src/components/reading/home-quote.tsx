@@ -1,8 +1,9 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { SectionAction, SectionHeader } from "@/components/dashboard-section";
 import { useReadingIntegrationAccess } from "@/components/reading/reading-access";
 import { shuffleEntries } from "@/components/reading/reading-gallery-model";
 import { useHighlights } from "@/components/reading/use-highlights";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const ROTATION_MS = 45_000;
@@ -40,40 +41,68 @@ export function HomeQuote() {
 	}, [annotationId, isHeld]);
 
 	if (!hasAccess) return null;
-	if (quotes === undefined) return <Skeleton className="h-36 w-full" />;
+	if (quotes === undefined) return <Skeleton className="h-40 w-full" />;
 	if (!entry) return null;
 
 	const book = books.get(entry.annotation.documentId);
+	const cover = book?.coverUrl ? (
+		<img src={book.coverUrl} alt="" className="h-full w-full object-cover" />
+	) : (
+		<span className="flex h-full items-center justify-center text-xs text-muted-foreground">
+			—
+		</span>
+	);
+	const coverClass = "h-24 w-16 shrink-0 overflow-hidden rounded-md bg-muted";
 	return (
 		<section
 			aria-label="Un subrayado al azar"
-			className="max-w-3xl"
+			className="space-y-3.5"
 			onMouseEnter={() => setIsHeld(true)}
 			onMouseLeave={() => setIsHeld(false)}
 			onFocus={() => setIsHeld(true)}
 			onBlur={() => setIsHeld(false)}
 		>
+			<SectionHeader
+				title="Subrayados"
+				count={highlights?.length ?? 0}
+				action={
+					<SectionAction onClick={() => setPosition((current) => current + 1)}>
+						Otra cita
+					</SectionAction>
+				}
+			/>
 			<figure
 				key={entry.annotation._id}
-				className="flex min-h-36 animate-in flex-col justify-center gap-2 fade-in duration-150"
+				className="flex min-h-28 animate-in items-start gap-4 fade-in duration-150"
 			>
-				<blockquote className="break-words font-serif text-lg leading-relaxed text-pretty sm:text-xl">
-					{entry.annotation.text}
-				</blockquote>
-				<figcaption className="text-xs text-muted-foreground">
-					<span className="font-semibold text-primary">{book?.title}</span>
-					{book?.author ? ` · ${book.author}` : ""}
-				</figcaption>
+				{book?.obraId ? (
+					<Link
+						to="/obra/$obraId"
+						params={{ obraId: book.obraId }}
+						aria-label={`Abrir ${book.title}`}
+						className={coverClass}
+					>
+						{cover}
+					</Link>
+				) : (
+					<div className={coverClass}>{cover}</div>
+				)}
+				<div className="min-w-0 max-w-3xl space-y-1.5">
+					<blockquote className="break-words font-serif text-base leading-relaxed text-pretty sm:text-lg">
+						{entry.annotation.text}
+					</blockquote>
+					<figcaption className="text-xs text-muted-foreground">
+						{[
+							book?.title,
+							book?.author,
+							entry.annotation.pageNumber &&
+								`p. ${entry.annotation.pageNumber}`,
+						]
+							.filter(Boolean)
+							.join(" · ")}
+					</figcaption>
+				</div>
 			</figure>
-			<Button
-				type="button"
-				variant="ghost"
-				size="sm"
-				className="-ml-2.5 text-xs text-muted-foreground"
-				onClick={() => setPosition((current) => current + 1)}
-			>
-				Otra cita
-			</Button>
 		</section>
 	);
 }

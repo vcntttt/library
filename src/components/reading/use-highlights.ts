@@ -19,13 +19,19 @@ export function useHighlights(enabled = true) {
 			(obras ?? []).map((obra) => [obra.id, obra]),
 		);
 		return new Map(
-			(highlights ?? []).map(({ annotation, document }) => [
-				annotation.documentId,
-				describeBook(
-					document?.title,
-					document?.obraId ? obrasById.get(document.obraId) : undefined,
-				),
-			]),
+			(highlights ?? []).map(({ annotation, document }) => {
+				const obra = document?.obraId
+					? obrasById.get(document.obraId)
+					: undefined;
+				return [
+					annotation.documentId,
+					{
+						...describeBook(document?.title, obra),
+						obraId: obra?.id,
+						coverUrl: obra?.customCoverUrl ?? obra?.coverUrl,
+					},
+				];
+			}),
 		);
 	}, [highlights, obras]);
 

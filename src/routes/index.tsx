@@ -141,8 +141,6 @@ function DashboardAuthed() {
 	return (
 		<main className="min-h-[calc(100vh-3.5rem)]">
 			<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:space-y-10 sm:px-6 sm:py-8">
-				<HomeQuote />
-
 				<section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="space-y-1">
 						<h1 className="font-serif text-2xl font-medium tracking-tight text-foreground sm:text-3xl">
@@ -191,6 +189,8 @@ function DashboardAuthed() {
 						previewLimit={SECTION_PREVIEW_LIMIT}
 					/>
 				)}
+
+				<HomeQuote />
 
 				{backlog.length > 0 && (
 					<DashboardSection

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Obra } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ObraCard } from "./obra-card";
@@ -24,6 +24,49 @@ const GRID_VARIANT_CLASSES: Record<
 	compact: "grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2",
 };
 
+// Encabezado y acción de las secciones del Panel.
+export function SectionHeader({
+	title,
+	count,
+	action,
+}: {
+	title: string;
+	count: number;
+	action?: ReactNode;
+}) {
+	return (
+		<div className="flex items-baseline justify-between gap-4">
+			<div className="flex items-baseline gap-2">
+				<h2 className="font-serif text-lg font-medium tracking-tight text-foreground sm:text-xl">
+					{title}
+				</h2>
+				<span className="text-xs tabular-nums text-muted-foreground">
+					{count}
+				</span>
+			</div>
+			{action}
+		</div>
+	);
+}
+
+export function SectionAction({
+	onClick,
+	children,
+}: {
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+		>
+			{children}
+		</button>
+	);
+}
+
 export function DashboardSection({
 	id,
 	title,
@@ -42,25 +85,17 @@ export function DashboardSection({
 	return (
 		<section id={id} className={cn("space-y-3.5 scroll-mt-20", className)}>
 			{title && (
-				<div className="flex items-baseline justify-between gap-4">
-					<div className="flex items-baseline gap-2">
-						<h2 className="font-serif text-lg font-medium tracking-tight text-foreground sm:text-xl">
-							{title}
-						</h2>
-						<span className="text-xs tabular-nums text-muted-foreground">
-							{obras.length}
-						</span>
-					</div>
-					{canExpand && (
-						<button
-							type="button"
-							onClick={() => setExpanded((prev) => !prev)}
-							className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
-						>
-							{expanded ? "Ver menos" : `Ver todas (${obras.length})`}
-						</button>
-					)}
-				</div>
+				<SectionHeader
+					title={title}
+					count={obras.length}
+					action={
+						canExpand && (
+							<SectionAction onClick={() => setExpanded((prev) => !prev)}>
+								{expanded ? "Ver menos" : `Ver todas (${obras.length})`}
+							</SectionAction>
+						)
+					}
+				/>
 			)}
 			{visibleObras.length === 0 ? (
 				<div className="rounded-lg bg-muted/40 py-8 text-center">
