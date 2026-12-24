@@ -85,9 +85,7 @@ export function ReadingGallery() {
 
 	return (
 		<section className="space-y-4">
-			<h2 className="font-serif text-2xl font-semibold">Subrayados</h2>
-
-			<div className="grid grid-cols-1 gap-3 border border-border bg-card p-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
+			<div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
 				<Input
 					value={searchQuery}
 					onChange={(event) => setSearchQuery(event.target.value)}
@@ -154,7 +152,7 @@ export function ReadingGallery() {
 			{filteredEntries === undefined ? (
 				<Skeleton className="h-40 w-full rounded-none" />
 			) : filteredEntries.length === 0 ? (
-				<p className="border border-dashed border-border p-6 text-sm text-muted-foreground">
+				<p className="py-6 text-sm text-muted-foreground">
 					{highlights?.length === 0
 						? "Todavía no hay subrayados. Aparecen solos al sincronizar KOReader."
 						: "No hay subrayados que coincidan con estos filtros."}

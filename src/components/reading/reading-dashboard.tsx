@@ -5,11 +5,21 @@ import { useState } from "react";
 import { ReadingGallery } from "@/components/reading/reading-gallery";
 import { Button } from "@/components/ui/button";
 
+const syncDate = new Intl.DateTimeFormat("es-CL", {
+	day: "numeric",
+	month: "short",
+	hour: "2-digit",
+	minute: "2-digit",
+	timeZone: "America/Santiago",
+});
+
 export function ReadingDashboard() {
 	const syncRuns = useQuery(convexApi.reading.listSyncRuns, { limit: 1 });
 	const authToken = useAuthToken();
 	const [isSyncing, setIsSyncing] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
+
+	const lastRun = syncRuns?.[0];
 
 	const handleSync = async () => {
 		if (!authToken) {
@@ -60,48 +70,35 @@ export function ReadingDashboard() {
 							Tus subrayados de KOReader.
 						</p>
 					</div>
-					<Button
-						onClick={handleSync}
-						disabled={isSyncing}
-						size="sm"
-						className="h-9 rounded-full px-4 text-xs font-medium"
-					>
-						{isSyncing ? "Sincronizando…" : "Sincronizar ahora"}
-					</Button>
+					<div className="flex items-center gap-3">
+						{lastRun?.finishedAt && (
+							<span className="text-xs tabular-nums text-muted-foreground">
+								Sincronizado el {syncDate.format(lastRun.finishedAt)}
+							</span>
+						)}
+						<Button
+							onClick={handleSync}
+							disabled={isSyncing}
+							size="sm"
+							className="h-9 rounded-full px-4 text-xs font-medium"
+						>
+							{isSyncing ? "Sincronizando…" : "Sincronizar ahora"}
+						</Button>
+					</div>
 				</header>
 
 				{message && (
 					<p className="rounded-lg bg-muted/60 px-4 py-3 text-sm">{message}</p>
 				)}
 
-				{syncRuns?.[0] && (
-					<section className="rounded-lg border border-border/70 bg-card px-4 py-3 text-xs">
-						<div className="flex flex-wrap items-center justify-between gap-3">
-							<span className="font-medium text-foreground">
-								Última sincronización:{" "}
-								{syncRuns[0].status === "completed"
-									? "completa"
-									: syncRuns[0].status === "partial"
-										? "parcial"
-										: syncRuns[0].status === "failed"
-											? "fallida"
-											: "en curso"}
-							</span>
-							<span className="tabular-nums text-muted-foreground">
-								{syncRuns[0].processedDocuments} procesados ·{" "}
-								{syncRuns[0].skippedFiles} sin cambios
-							</span>
-						</div>
-						{syncRuns[0].errors.length > 0 && (
-							<ul className="mt-2 space-y-1 text-xs text-destructive">
-								{syncRuns[0].errors.slice(0, 3).map((error) => (
-									<li key={`${error.path}-${error.message}`}>
-										{error.path || "sync"}: {error.message}
-									</li>
-								))}
-							</ul>
-						)}
-					</section>
+				{lastRun && lastRun.errors.length > 0 && (
+					<ul className="space-y-1 text-xs text-destructive">
+						{lastRun.errors.slice(0, 3).map((error) => (
+							<li key={`${error.path}-${error.message}`}>
+								{error.path || "sync"}: {error.message}
+							</li>
+						))}
+					</ul>
 				)}
 
 				<ReadingGallery />
