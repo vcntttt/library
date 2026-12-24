@@ -267,9 +267,8 @@ function PendingTile({ document }: { document: ReadingDocumentView }) {
 			{isPickingCover && (
 				<CoverPickerDialog
 					type="book"
-					query={[candidate?.title ?? file.title, author]
-						.filter(Boolean)
-						.join(" ")}
+					title={candidate?.title ?? file.title}
+					author={author}
 					onClose={() => setIsPickingCover(false)}
 					onSelect={(url) => {
 						setCoverUrl(url);

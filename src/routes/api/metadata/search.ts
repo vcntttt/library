@@ -6,16 +6,8 @@ import {
 	requireConvexSessionFromRequest,
 } from "@/lib/server/convex";
 import { json, jsonError } from "@/lib/server/http";
-import type { ObraType } from "@/lib/types";
+import { isObraType } from "@/lib/types";
 
-const obraTypes = [
-	"book",
-	"movie",
-	"series",
-	"anime",
-	"manga",
-	"manhwa",
-] as const;
 const metadataSources = [
 	"google-books",
 	"open-library",
@@ -25,9 +17,6 @@ const metadataSources = [
 	"anilist",
 	"manhwaweb",
 ] as const;
-
-const isObraType = (value: string): value is ObraType =>
-	(obraTypes as readonly string[]).includes(value);
 
 const isMetadataSource = (value: string): value is MetadataSource =>
 	(metadataSources as readonly string[]).includes(value);

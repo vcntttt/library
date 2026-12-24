@@ -23,6 +23,7 @@ import { Route as ApiReadingContextRouteImport } from './routes/api/reading/cont
 import { Route as ApiMetadataSearchRouteImport } from './routes/api/metadata/search'
 import { Route as ApiMetadataImageRouteImport } from './routes/api/metadata/image'
 import { Route as ApiMetadataDetailsRouteImport } from './routes/api/metadata/details'
+import { Route as ApiMetadataCoversRouteImport } from './routes/api/metadata/covers'
 import { Route as InternalAlfredNotificationsPullRouteImport } from './routes/internal/alfred/notifications/pull'
 import { Route as InternalAlfredNotificationsMarkReadRouteImport } from './routes/internal/alfred/notifications/mark-read'
 import { Route as InternalAlfredNotificationsAckRouteImport } from './routes/internal/alfred/notifications/ack'
@@ -98,6 +99,11 @@ const ApiMetadataDetailsRoute = ApiMetadataDetailsRouteImport.update({
   path: '/api/metadata/details',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMetadataCoversRoute = ApiMetadataCoversRouteImport.update({
+  id: '/api/metadata/covers',
+  path: '/api/metadata/covers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InternalAlfredNotificationsPullRoute =
   InternalAlfredNotificationsPullRouteImport.update({
     id: '/internal/alfred/notifications/pull',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
+  '/api/metadata/covers': typeof ApiMetadataCoversRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura': typeof LecturaIndexRoute
+  '/api/metadata/covers': typeof ApiMetadataCoversRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/obra/$obraId': typeof ObraObraIdRoute
   '/lectura/': typeof LecturaIndexRoute
+  '/api/metadata/covers': typeof ApiMetadataCoversRoute
   '/api/metadata/details': typeof ApiMetadataDetailsRoute
   '/api/metadata/image': typeof ApiMetadataImageRoute
   '/api/metadata/search': typeof ApiMetadataSearchRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/obra/$obraId'
     | '/lectura/'
+    | '/api/metadata/covers'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/obra/$obraId'
     | '/lectura'
+    | '/api/metadata/covers'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/obra/$obraId'
     | '/lectura/'
+    | '/api/metadata/covers'
     | '/api/metadata/details'
     | '/api/metadata/image'
     | '/api/metadata/search'
@@ -253,6 +265,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   McpRoute: typeof McpRoute
   ObraObraIdRoute: typeof ObraObraIdRoute
+  ApiMetadataCoversRoute: typeof ApiMetadataCoversRoute
   ApiMetadataDetailsRoute: typeof ApiMetadataDetailsRoute
   ApiMetadataImageRoute: typeof ApiMetadataImageRoute
   ApiMetadataSearchRoute: typeof ApiMetadataSearchRoute
@@ -364,6 +377,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMetadataDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/metadata/covers': {
+      id: '/api/metadata/covers'
+      path: '/api/metadata/covers'
+      fullPath: '/api/metadata/covers'
+      preLoaderRoute: typeof ApiMetadataCoversRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/internal/alfred/notifications/pull': {
       id: '/internal/alfred/notifications/pull'
       path: '/internal/alfred/notifications/pull'
@@ -415,6 +435,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   McpRoute: McpRoute,
   ObraObraIdRoute: ObraObraIdRoute,
+  ApiMetadataCoversRoute: ApiMetadataCoversRoute,
   ApiMetadataDetailsRoute: ApiMetadataDetailsRoute,
   ApiMetadataImageRoute: ApiMetadataImageRoute,
   ApiMetadataSearchRoute: ApiMetadataSearchRoute,

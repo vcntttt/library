@@ -8,18 +8,22 @@ import {
 } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { coverSrc } from "@/lib/cover";
-import { searchMetadata } from "@/lib/metadata/client";
+import { fetchCovers } from "@/lib/metadata/client";
 import type { ObraType } from "@/lib/types";
 
-// Elige solo la portada de una sugerencia entre las que trae el buscador; el resto de la ficha no cambia.
+// Elige solo la portada de una sugerencia entre las de esa misma obra; el resto de la ficha no cambia.
 export function CoverPickerDialog({
 	type,
-	query,
+	title,
+	author,
+	tmdbId,
 	onSelect,
 	onClose,
 }: {
 	type: ObraType;
-	query: string;
+	title: string;
+	author?: string;
+	tmdbId?: string;
 	onSelect: (coverUrl: string) => void;
 	onClose: () => void;
 }) {
@@ -28,17 +32,16 @@ export function CoverPickerDialog({
 	const [covers, setCovers] = useState<string[] | null>();
 	useEffect(() => {
 		const controller = new AbortController();
-		searchMetadata(type, query, { token, signal: controller.signal })
-			.then(({ results }) =>
-				setCovers([
-					...new Set(results.flatMap(({ coverUrl }) => coverUrl ?? [])),
-				]),
-			)
+		fetchCovers(
+			{ type, title, author, tmdbId },
+			{ token, signal: controller.signal },
+		)
+			.then(setCovers)
 			.catch(() => {
 				if (!controller.signal.aborted) setCovers(null);
 			});
 		return () => controller.abort();
-	}, [type, query, token]);
+	}, [type, title, author, tmdbId, token]);
 
 	return (
 		<Dialog open onOpenChange={(open) => !open && onClose()}>

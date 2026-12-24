@@ -1,12 +1,18 @@
 import type { MangaChapterSource, MetadataSource } from "@/lib/metadata/types";
 
-export type ObraType =
-	| "book"
-	| "movie"
-	| "series"
-	| "anime"
-	| "manga"
-	| "manhwa";
+const obraTypes = [
+	"book",
+	"movie",
+	"series",
+	"anime",
+	"manga",
+	"manhwa",
+] as const;
+
+export type ObraType = (typeof obraTypes)[number];
+
+export const isObraType = (value: string): value is ObraType =>
+	(obraTypes as readonly string[]).includes(value);
 
 export type ObraStatus =
 	| "backlog"

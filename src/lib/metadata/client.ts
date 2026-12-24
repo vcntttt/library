@@ -53,6 +53,26 @@ export async function searchMetadata(
 	};
 }
 
+export async function fetchCovers(
+	{
+		type,
+		title,
+		author,
+		tmdbId,
+	}: { type: ObraType; title: string; author?: string; tmdbId?: string },
+	options: RequestOptions,
+) {
+	const params = new URLSearchParams({ type, title });
+	if (author) params.set("author", author);
+	if (tmdbId) params.set("tmdbId", tmdbId);
+	const payload = await getJson(
+		`/api/metadata/covers?${params}`,
+		"No se pudieron buscar portadas.",
+		options,
+	);
+	return payload.covers as string[];
+}
+
 export async function fetchMetadataDetails(
 	type: ObraType | "",
 	result: MetadataSearchResult,

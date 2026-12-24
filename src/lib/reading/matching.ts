@@ -20,6 +20,24 @@ interface Detected {
 	year?: number;
 }
 
+// Mismo título, completo o sin subtítulo y también entre idiomas, y mismo autor si se sabe.
+export function isSameWork(
+	detected: Detected,
+	result: { title: string; creator?: string },
+) {
+	const titles = [detected.title, detected.originalTitle ?? ""].flatMap(
+		titleKeys,
+	);
+	return (
+		sharesAuthor(words(detected.author), words(result.creator)) &&
+		[isSameTitle, isCognateTitle].some((same) =>
+			titleKeys(result.title).some((key) =>
+				titles.some((title) => same(title, key)),
+			),
+		)
+	);
+}
+
 // La ficha del buscador que sí es lo detectado: mismo título y, si se sabe, mismo autor; entre
 // ellas, la del año. `null` si ninguna: el primer resultado suele ser otra obra.
 export function pickCandidate<
@@ -30,19 +48,7 @@ export function pickCandidate<
 		coverUrl?: string;
 	},
 >(detected: Detected, results: readonly Result[]) {
-	const titles = [detected.title, detected.originalTitle ?? ""].flatMap(
-		titleKeys,
-	);
-	const author = words(detected.author);
-	const matches = results.filter(
-		(result) =>
-			sharesAuthor(author, words(result.creator)) &&
-			[isSameTitle, isCognateTitle].some((same) =>
-				titleKeys(result.title).some((key) =>
-					titles.some((title) => same(title, key)),
-				),
-			),
-	);
+	const matches = results.filter((result) => isSameWork(detected, result));
 	return (
 		matches.find((result) => detected.year && result.year === detected.year) ??
 		matches.find((result) => result.coverUrl) ??

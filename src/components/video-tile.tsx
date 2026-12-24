@@ -143,7 +143,8 @@ export function VideoTile({ item }: { item: Suggestion }) {
 			{isPickingCover && (
 				<CoverPickerDialog
 					type={type}
-					query={candidate?.title ?? item.title}
+					title={candidate?.title ?? item.title}
+					tmdbId={known?.id}
 					onClose={() => setIsPickingCover(false)}
 					onSelect={(url) => {
 						setCoverUrl(url);

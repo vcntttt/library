@@ -1,3 +1,4 @@
+export { searchCovers } from "./providers/covers";
 export {
 	getMangaReadingUrlDetails,
 	getMetadataDetails,
