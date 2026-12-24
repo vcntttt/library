@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Obra } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ObraCard } from "./obra-card";
+import { PosterCarousel } from "./poster-carousel";
 
 interface DashboardSectionProps {
 	id?: string;
@@ -15,10 +16,9 @@ interface DashboardSectionProps {
 }
 
 const GRID_VARIANT_CLASSES: Record<
-	NonNullable<DashboardSectionProps["variant"]>,
+	Exclude<NonNullable<DashboardSectionProps["variant"]>, "poster">,
 	string
 > = {
-	poster: "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5",
 	default: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
 	grid: "grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5",
 	compact: "grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2",
@@ -62,7 +62,13 @@ export function DashboardSection({
 					)}
 				</div>
 			)}
-			{visibleObras.length > 0 ? (
+			{visibleObras.length === 0 ? (
+				<div className="rounded-lg bg-muted/40 py-8 text-center">
+					<p className="text-sm text-muted-foreground">{emptyMessage}</p>
+				</div>
+			) : variant === "poster" ? (
+				<PosterCarousel obras={visibleObras} />
+			) : (
 				<div className={GRID_VARIANT_CLASSES[variant]}>
 					{visibleObras.map((obra) => (
 						<ObraCard
@@ -72,10 +78,6 @@ export function DashboardSection({
 							secondaryText={getSecondaryText?.(obra)}
 						/>
 					))}
-				</div>
-			) : (
-				<div className="rounded-lg bg-muted/40 py-8 text-center">
-					<p className="text-sm text-muted-foreground">{emptyMessage}</p>
 				</div>
 			)}
 		</section>

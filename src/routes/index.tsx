@@ -60,9 +60,12 @@ function DashboardPageSkeleton() {
 					<Skeleton className="h-9 w-32 rounded-full" />
 				</div>
 
-				<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-					{["p1", "p2", "p3", "p4", "p5"].map((key) => (
-						<div key={key} className="space-y-2.5">
+				<div className="flex gap-4 overflow-hidden">
+					{["p1", "p2", "p3", "p4", "p5", "p6"].map((key) => (
+						<div
+							key={key}
+							className="w-[calc((100%-1rem)/2.15)] shrink-0 space-y-2.5 sm:w-[calc((100%-3rem)/3.3)] lg:w-[calc((100%-5rem)/5.3)]"
+						>
 							<Skeleton className="aspect-[2/3] w-full rounded-lg" />
 							<div className="space-y-1.5">
 								<Skeleton className="h-3 w-14 rounded-md" />

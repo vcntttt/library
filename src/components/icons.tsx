@@ -1,5 +1,6 @@
 export {
 	ArrowLeft,
+	ChevronLeft,
 	ChevronRight,
 	Plus,
 	Search,
