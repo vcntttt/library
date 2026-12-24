@@ -49,7 +49,8 @@ export function SuggestionCard({
 						<Skeleton className="size-full rounded-none" />
 					) : coverUrl ? (
 						<img
-							src={coverUrl}
+							// TMDB entrega el original, que pesa más de 1 MB.
+							src={coverUrl.replace("/t/p/original/", "/t/p/w500/")}
 							alt={`Portada de ${title}`}
 							className="size-full object-cover"
 							loading="lazy"

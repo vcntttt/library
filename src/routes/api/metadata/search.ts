@@ -65,7 +65,18 @@ export const Route = createFileRoute("/api/metadata/search")({
 
 				try {
 					const outcome = await searchMetadata(provider, query, typeParam);
-					return json(outcome);
+					// El navegador la recuerda entre visitas: responde al instante y se
+					// renueva por detrás. Un resultado vacío puede ser una falla pasajera.
+					return json(
+						outcome,
+						200,
+						outcome.results.length
+							? {
+									"cache-control":
+										"private, max-age=86400, stale-while-revalidate=2592000",
+								}
+							: undefined,
+					);
 				} catch (error) {
 					return jsonError(
 						error instanceof Error
