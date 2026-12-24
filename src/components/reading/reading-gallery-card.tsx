@@ -1,41 +1,41 @@
-import { Copy, EyeOff, MoreHorizontal, PanelRightOpen } from "lucide-react";
+import { Copy, EyeOff, PanelRightOpen } from "lucide-react";
 import { ActionContextMenu } from "@/components/action-context-menu";
 import type { GalleryEntry } from "@/components/reading/reading-gallery-model";
 import { Button } from "@/components/ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
 import { copyText } from "@/lib/clipboard";
+import { cn } from "@/lib/utils";
 
-interface AnnotationCardProps {
+interface AnnotationQuoteProps {
 	entry: GalleryEntry;
-	obraTitles: ReadonlyMap<string, string>;
+	bookTitle: string;
 	isUpdating: boolean;
 	onOpen: () => void;
 	onHide: () => void;
 }
 
-// Tarjeta de la galería. El cuerpo abre el detalle; el menú la oculta.
-export function AnnotationCard({
-	entry: { annotation, document },
-	obraTitles,
+// Un subrayado de la galería, completo y sin caja. El pasaje abre el detalle.
+export function AnnotationQuote({
+	entry: { annotation },
+	bookTitle,
 	isUpdating,
 	onOpen,
 	onHide,
-}: AnnotationCardProps) {
+}: AnnotationQuoteProps) {
+	const copy = () => void copyText(annotation.text, "Pasaje copiado");
+	const actions = [
+		{ label: "Copiar", onSelect: copy },
+		{
+			label: annotation.comment ? "Ver comentario" : "Comentar",
+			onSelect: onOpen,
+		},
+		{ label: "Ocultar", onSelect: onHide, disabled: isUpdating },
+	];
+
 	return (
 		<ActionContextMenu
 			actions={[
 				{ label: "Abrir detalle", icon: PanelRightOpen, onSelect: onOpen },
-				{
-					label: "Copiar pasaje",
-					icon: Copy,
-					onSelect: () => void copyText(annotation.text, "Pasaje copiado"),
-				},
+				{ label: "Copiar pasaje", icon: Copy, onSelect: copy },
 				{
 					label: "Ocultar",
 					icon: EyeOff,
@@ -44,67 +44,51 @@ export function AnnotationCard({
 				},
 			]}
 		>
-			<article className="relative flex h-72 flex-col gap-3 overflow-hidden border border-border bg-card p-5 transition-colors hover:border-primary/60">
-				<button
-					type="button"
-					className="flex min-h-0 flex-1 flex-col gap-5 pr-8 text-left"
-					onClick={onOpen}
-				>
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<div>
-							<p className="line-clamp-2 text-xs text-muted-foreground">
-								{(document?.obraId && obraTitles.get(document.obraId)) ||
-									document?.title ||
-									"Documento sin título"}
-							</p>
-						</div>
-						<div className="text-xs text-muted-foreground">
-							{annotation.pageNumber ? `p. ${annotation.pageNumber}` : ""}
-						</div>
-					</div>
-					<blockquote className="flex-1 overflow-hidden border-l-2 border-primary pl-4 font-serif text-base leading-relaxed">
-						<span
-							className={
-								annotation.note || annotation.comment
-									? "line-clamp-3"
-									: "line-clamp-5"
-							}
-						>
-							{annotation.text}
-						</span>
-					</blockquote>
-					{annotation.note && (
-						<p className="line-clamp-1 text-sm text-muted-foreground">
-							Nota: {annotation.note}
-						</p>
-					)}
-					{annotation.comment && (
-						<p className="line-clamp-1 text-sm text-muted-foreground">
-							Tu comentario: {annotation.comment}
-						</p>
-					)}
-				</button>
-				<DropdownMenu>
-					<DropdownMenuTrigger
-						render={
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon-sm"
-								className="absolute top-3 right-3 rounded-none"
-							/>
-						}
+			<figure className="group mb-9 break-inside-avoid">
+				<button type="button" className="w-full text-left" onClick={onOpen}>
+					<blockquote
+						className={cn(
+							"break-words font-serif text-pretty",
+							annotation.text.length < 90
+								? "text-2xl leading-snug"
+								: annotation.text.length < 220
+									? "text-lg leading-relaxed"
+									: "text-base leading-relaxed",
+						)}
 					>
-						<MoreHorizontal />
-						<span className="sr-only">Acciones de la anotación</span>
-					</DropdownMenuTrigger>
-					<DropdownMenuContent align="end">
-						<DropdownMenuItem disabled={isUpdating} onClick={onHide}>
-							Ocultar
-						</DropdownMenuItem>
-					</DropdownMenuContent>
-				</DropdownMenu>
-			</article>
+						{annotation.text}
+					</blockquote>
+				</button>
+				<figcaption className="mt-2 text-xs text-muted-foreground">
+					<span className="font-semibold text-primary">{bookTitle}</span>
+					{annotation.pageNumber ? ` · p. ${annotation.pageNumber}` : ""}
+				</figcaption>
+				{annotation.note && (
+					<p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
+						Nota: {annotation.note}
+					</p>
+				)}
+				{annotation.comment && (
+					<p className="mt-2 line-clamp-2 text-sm text-muted-foreground">
+						Tu comentario: {annotation.comment}
+					</p>
+				)}
+				<div className="mt-1 -ml-2.5 flex flex-wrap transition-opacity duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100">
+					{actions.map(({ label, onSelect, disabled }) => (
+						<Button
+							key={label}
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="text-xs text-muted-foreground"
+							disabled={disabled}
+							onClick={onSelect}
+						>
+							{label}
+						</Button>
+					))}
+				</div>
+			</figure>
 		</ActionContextMenu>
 	);
 }

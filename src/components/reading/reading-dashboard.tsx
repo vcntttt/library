@@ -62,14 +62,9 @@ export function ReadingDashboard() {
 		<main className="min-h-[calc(100vh-3.5rem)]">
 			<div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
 				<header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<div className="space-y-1">
-						<h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
-							Lectura
-						</h1>
-						<p className="max-w-2xl text-xs text-muted-foreground">
-							Tus subrayados de KOReader.
-						</p>
-					</div>
+					<h1 className="font-serif text-2xl font-medium tracking-tight sm:text-3xl">
+						Lectura
+					</h1>
 					<div className="flex items-center gap-3">
 						{lastRun?.finishedAt && (
 							<span className="text-xs tabular-nums text-muted-foreground">
@@ -79,8 +74,9 @@ export function ReadingDashboard() {
 						<Button
 							onClick={handleSync}
 							disabled={isSyncing}
+							variant="ghost"
 							size="sm"
-							className="h-9 rounded-full px-4 text-xs font-medium"
+							className="text-xs text-muted-foreground"
 						>
 							{isSyncing ? "Sincronizando…" : "Sincronizar ahora"}
 						</Button>

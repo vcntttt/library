@@ -26,11 +26,16 @@ interface ReadingContext {
 
 interface AnnotationDetailProps {
 	entry: GalleryEntry;
+	bookTitle: string;
 	authToken: string | null;
 }
 
 // Detalle de una anotación. Se monta con `key` por anotación: los borradores parten de lo guardado al abrirla.
-export function AnnotationDetail({ entry, authToken }: AnnotationDetailProps) {
+export function AnnotationDetail({
+	entry,
+	bookTitle,
+	authToken,
+}: AnnotationDetailProps) {
 	const { annotation, document } = entry;
 	const updateAnnotationCuration = useMutation(
 		convexApi.reading.updateAnnotationCuration,
@@ -112,9 +117,7 @@ export function AnnotationDetail({ entry, authToken }: AnnotationDetailProps) {
 	return (
 		<>
 			<SheetHeader className="border-b border-border bg-card px-5 py-4 pr-12">
-				<SheetTitle className="font-serif text-xl">
-					{document?.title ?? "Documento sin título"}
-				</SheetTitle>
+				<SheetTitle className="font-serif text-xl">{bookTitle}</SheetTitle>
 				<SheetDescription>Detalle del subrayado.</SheetDescription>
 			</SheetHeader>
 

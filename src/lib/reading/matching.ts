@@ -80,7 +80,13 @@ export function findObraMatch<Id>(
 
 // «Título (Edición), El - Autor.epub» es como suelen llegar los archivos exportados.
 export function parseFileName(sourcePath: string) {
-	const name = (sourcePath.split("/").pop() ?? "").replace(/\.[^.]+$/, "");
+	return parseBookName(
+		(sourcePath.split("/").pop() ?? "").replace(/\.[^.]+$/, ""),
+	);
+}
+
+// Lo mismo sin extensión, como suele venir el título en los metadatos del documento.
+export function parseBookName(name: string) {
 	const separator = name.lastIndexOf(" - ");
 	const rawTitle = separator === -1 ? name : name.slice(0, separator);
 	const title = rawTitle

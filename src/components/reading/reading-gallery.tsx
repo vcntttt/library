@@ -1,27 +1,36 @@
 import { api as convexApi } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { useAuthToken } from "@convex-dev/auth/react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { Shuffle } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { AnnotationCard } from "@/components/reading/reading-gallery-card";
+import { AnnotationQuote } from "@/components/reading/reading-gallery-card";
 import { AnnotationDetail } from "@/components/reading/reading-gallery-detail";
 import {
 	filterGalleryEntries,
-	type GalleryGroupBy,
-	type GallerySort,
-	groupGalleryEntries,
-	sortGalleryEntries,
+	type GalleryEntry,
+	shuffleEntries,
 } from "@/components/reading/reading-gallery-model";
+import { useHighlights } from "@/components/reading/use-highlights";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 
+// Cada tanda es su propio muro: pedir más no recoloca lo que ya se está leyendo.
+const PAGE_SIZE = 24;
+
+function toPages(entries: GalleryEntry[]) {
+	const pages: GalleryEntry[][] = [];
+	for (let start = 0; start < entries.length; start += PAGE_SIZE) {
+		pages.push(entries.slice(start, start + PAGE_SIZE));
+	}
+	return pages;
+}
+
 export function ReadingGallery() {
-	const highlights = useQuery(convexApi.reading.listHighlights, {});
-	const obras = useQuery(convexApi.obras.list, { limit: 500 });
+	const { highlights, books } = useHighlights();
 	const setStatus = useMutation(convexApi.reading.setAnnotationStatus);
 	const authToken = useAuthToken();
 	const [updatingAnnotationId, setUpdatingAnnotationId] =
@@ -29,38 +38,35 @@ export function ReadingGallery() {
 	const [selectedAnnotationId, setSelectedAnnotationId] =
 		useState<Id<"readingAnnotations"> | null>(null);
 	const [searchQuery, setSearchQuery] = useState("");
-	const [selectedObraId, setSelectedObraId] = useState("all");
-	const [groupBy, setGroupBy] = useState<GalleryGroupBy>("none");
-	const [sortBy, setSortBy] = useState<GallerySort>("shuffle");
+	const [selectedDocumentId, setSelectedDocumentId] = useState("all");
 	const [shuffleSeed, setShuffleSeed] = useState(() => Date.now());
-	const handleReshuffle = useCallback(() => setShuffleSeed(Date.now()), []);
-	const obraTitles = useMemo(
-		() => new Map((obras ?? []).map((obra) => [obra.id, obra.title])),
-		[obras],
-	);
+	const [pageCount, setPageCount] = useState(1);
 	const selectedEntry =
 		highlights?.find(
 			({ annotation }) => annotation._id === selectedAnnotationId,
 		) ?? null;
+	const shuffled = useMemo(
+		() => highlights && shuffleEntries(highlights, shuffleSeed),
+		[highlights, shuffleSeed],
+	);
 	const filteredEntries = useMemo(
 		() =>
-			highlights &&
-			filterGalleryEntries(highlights, {
+			shuffled &&
+			filterGalleryEntries(shuffled, {
 				searchQuery,
-				selectedObraId,
-				obraTitles,
+				selectedDocumentId,
+				books,
 			}),
-		[highlights, obraTitles, searchQuery, selectedObraId],
+		[shuffled, books, searchQuery, selectedDocumentId],
 	);
-	const annotationGroups = useMemo(
+	const sortedBooks = useMemo(
 		() =>
-			filteredEntries &&
-			groupGalleryEntries(
-				sortGalleryEntries(filteredEntries, sortBy, shuffleSeed),
-				groupBy,
+			[...books].sort(([, left], [, right]) =>
+				left.title.localeCompare(right.title, "es"),
 			),
-		[filteredEntries, groupBy, sortBy, shuffleSeed],
+		[books],
 	);
+	const remaining = (filteredEntries?.length ?? 0) - pageCount * PAGE_SIZE;
 
 	const handleHide = async (id: Id<"readingAnnotations">) => {
 		setUpdatingAnnotationId(id);
@@ -84,73 +90,52 @@ export function ReadingGallery() {
 	};
 
 	return (
-		<section className="space-y-4">
-			<div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_minmax(9rem,11rem)_minmax(9rem,11rem)]">
+		<section className="space-y-8">
+			<div className="flex flex-wrap items-center gap-2">
 				<Input
+					type="search"
 					value={searchQuery}
-					onChange={(event) => setSearchQuery(event.target.value)}
-					placeholder="Buscar pasajes, notas o comentarios…"
-					aria-label="Buscar en los subrayados"
-					className="rounded-none"
+					onChange={(event) => {
+						setSearchQuery(event.target.value);
+						setPageCount(1);
+					}}
+					placeholder="Buscar en tus subrayados…"
+					aria-label="Buscar en tus subrayados"
+					className="min-w-48 flex-1 border-transparent bg-muted"
 				/>
 				<select
-					value={selectedObraId}
-					onChange={(event) => setSelectedObraId(event.target.value)}
-					aria-label="Filtrar por obra"
-					className="border border-border bg-background px-3 py-2 text-sm"
+					value={selectedDocumentId}
+					onChange={(event) => {
+						setSelectedDocumentId(event.target.value);
+						setPageCount(1);
+					}}
+					aria-label="Filtrar por libro"
+					className="max-w-full rounded-md bg-muted px-3 py-2 text-sm sm:max-w-56"
 				>
-					<option value="all">Todas las obras</option>
-					<option value="unlinked">Sin obra vinculada</option>
-					{obras?.map((obra) => (
-						<option key={obra.id} value={obra.id}>
-							{obra.title}
+					<option value="all">Todos los libros</option>
+					{sortedBooks.map(([documentId, book]) => (
+						<option key={documentId} value={documentId}>
+							{book.title}
 						</option>
 					))}
 				</select>
-				<select
-					value={groupBy}
-					onChange={(event) => setGroupBy(event.target.value as GalleryGroupBy)}
-					aria-label="Agrupar anotaciones"
-					className="border border-border bg-background px-3 py-2 text-sm"
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					className="gap-1.5 text-xs"
+					onClick={() => {
+						setShuffleSeed(Date.now());
+						setPageCount(1);
+					}}
 				>
-					<option value="none">Sin agrupar</option>
-					<option value="chapter">Agrupar por capítulo</option>
-				</select>
-				<select
-					value={sortBy}
-					onChange={(event) => setSortBy(event.target.value as GallerySort)}
-					aria-label="Ordenar anotaciones"
-					className="border border-border bg-background px-3 py-2 text-sm"
-				>
-					<option value="shuffle">Aleatorio</option>
-					<option value="recent">Más recientes</option>
-					<option value="oldest">Más antiguas</option>
-				</select>
+					<Shuffle className="size-3.5" />
+					Mezclar
+				</Button>
 			</div>
 
-			{highlights !== undefined && (
-				<div className="flex items-center justify-between">
-					<p className="text-xs text-muted-foreground">
-						Mostrando {filteredEntries?.length ?? 0} de {highlights.length}{" "}
-						subrayados
-					</p>
-					{sortBy === "shuffle" && (
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							className="gap-1.5 rounded-none text-xs"
-							onClick={handleReshuffle}
-						>
-							<Shuffle className="size-3.5" />
-							Mezclar de nuevo
-						</Button>
-					)}
-				</div>
-			)}
-
 			{filteredEntries === undefined ? (
-				<Skeleton className="h-40 w-full rounded-none" />
+				<Skeleton className="h-40 w-full" />
 			) : filteredEntries.length === 0 ? (
 				<p className="py-6 text-sm text-muted-foreground">
 					{highlights?.length === 0
@@ -158,26 +143,38 @@ export function ReadingGallery() {
 						: "No hay subrayados que coincidan con estos filtros."}
 				</p>
 			) : (
-				<div className="space-y-8">
-					{annotationGroups?.map(({ label, annotations }) => (
-						<div key={label ?? "all"} className="space-y-3">
-							{label && (
-								<h3 className="font-serif text-xl font-semibold">{label}</h3>
-							)}
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-								{annotations.map((entry) => (
-									<AnnotationCard
+				<div>
+					{toPages(filteredEntries.slice(0, pageCount * PAGE_SIZE)).map(
+						(page) => (
+							<div
+								key={page[0].annotation._id}
+								className="gap-10 sm:columns-2 lg:columns-3"
+							>
+								{page.map((entry) => (
+									<AnnotationQuote
 										key={entry.annotation._id}
 										entry={entry}
-										obraTitles={obraTitles}
+										bookTitle={
+											books.get(entry.annotation.documentId)?.title ?? ""
+										}
 										isUpdating={updatingAnnotationId === entry.annotation._id}
 										onOpen={() => setSelectedAnnotationId(entry.annotation._id)}
 										onHide={() => void handleHide(entry.annotation._id)}
 									/>
 								))}
 							</div>
-						</div>
-					))}
+						),
+					)}
+					{remaining > 0 && (
+						<Button
+							type="button"
+							variant="ghost"
+							className="mx-auto flex"
+							onClick={() => setPageCount((count) => count + 1)}
+						>
+							Mostrar más ({remaining})
+						</Button>
+					)}
 				</div>
 			)}
 
@@ -192,6 +189,9 @@ export function ReadingGallery() {
 						<AnnotationDetail
 							key={selectedEntry.annotation._id}
 							entry={selectedEntry}
+							bookTitle={
+								books.get(selectedEntry.annotation.documentId)?.title ?? ""
+							}
 							authToken={authToken}
 						/>
 					)}

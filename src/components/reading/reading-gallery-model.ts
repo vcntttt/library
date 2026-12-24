@@ -4,16 +4,8 @@ import type { FunctionReturnType } from "convex/server";
 export type GalleryEntry = FunctionReturnType<
 	typeof convexApi.reading.listAnnotations
 >[number];
-export type GallerySort = "shuffle" | "recent" | "oldest";
-export type GalleryGroupBy = "none" | "chapter";
-
-export interface GalleryAnnotationGroup {
-	label: string | null;
-	annotations: GalleryEntry[];
-}
-
-/** Seeded Fisher-Yates shuffle (deterministic for a given seed). */
-function shuffleArray<T>(array: readonly T[], seed: number): T[] {
+// Fisher-Yates con semilla: la misma semilla repite el orden.
+export function shuffleEntries<T>(array: readonly T[], seed: number): T[] {
 	const result = [...array];
 	let s = seed;
 	for (let i = result.length - 1; i > 0; i--) {
@@ -30,28 +22,27 @@ function shuffleArray<T>(array: readonly T[], seed: number): T[] {
 
 interface GalleryFilter {
 	searchQuery: string;
-	selectedObraId: string;
-	obraTitles: ReadonlyMap<string, string>;
+	selectedDocumentId: string;
+	books: ReadonlyMap<string, { title: string; author?: string }>;
 }
 
-// Busca en pasajes, notas, comentarios, capítulo y títulos; "unlinked" muestra solo documentos sin obra.
+// Busca en pasajes, notas, comentarios, capítulo, libro y autor; "all" no filtra por libro.
 export function filterGalleryEntries(
 	entries: readonly GalleryEntry[],
-	{ searchQuery, selectedObraId, obraTitles }: GalleryFilter,
+	{ searchQuery, selectedDocumentId, books }: GalleryFilter,
 ) {
 	const term = searchQuery.trim().toLocaleLowerCase();
 
-	return entries.filter(({ annotation, document }) => {
-		if (selectedObraId === "unlinked" && document?.obraId) return false;
+	return entries.filter(({ annotation }) => {
 		if (
-			selectedObraId !== "all" &&
-			selectedObraId !== "unlinked" &&
-			document?.obraId !== selectedObraId
+			selectedDocumentId !== "all" &&
+			annotation.documentId !== selectedDocumentId
 		) {
 			return false;
 		}
 		if (!term) return true;
 
+		const book = books.get(annotation.documentId);
 		return [
 			annotation.text,
 			annotation.originalText,
@@ -59,54 +50,8 @@ export function filterGalleryEntries(
 			annotation.note,
 			annotation.comment,
 			annotation.chapter,
-			document?.title,
-			document?.obraId ? obraTitles.get(document.obraId) : undefined,
-		]
-			.filter(Boolean)
-			.some((value) => value?.toLocaleLowerCase().includes(term));
+			book?.title,
+			book?.author,
+		].some((value) => value?.toLocaleLowerCase().includes(term));
 	});
-}
-
-// El orden "shuffle" usa la semilla para que "Mezclar de nuevo" cambie el orden sin volver a pedir datos.
-export function sortGalleryEntries(
-	entries: readonly GalleryEntry[],
-	sortBy: GallerySort,
-	shuffleSeed: number,
-): GalleryEntry[] {
-	if (sortBy === "shuffle") return shuffleArray(entries, shuffleSeed);
-
-	const sorted = [...entries];
-	sorted.sort((a, b) => {
-		const aTime = a.annotation.capturedAt ?? "";
-		const bTime = b.annotation.capturedAt ?? "";
-		return sortBy === "oldest"
-			? aTime.localeCompare(bTime)
-			: bTime.localeCompare(aTime);
-	});
-	return sorted;
-}
-
-// Agrupa por documento y capítulo, conservando el orden de llegada de cada grupo.
-export function groupGalleryEntries(
-	entries: readonly GalleryEntry[],
-	groupBy: GalleryGroupBy,
-): GalleryAnnotationGroup[] {
-	if (groupBy === "none") {
-		return [{ label: null, annotations: [...entries] }];
-	}
-
-	const groups = new Map<string, GalleryAnnotationGroup & { label: string }>();
-	for (const item of entries) {
-		const chapter = item.annotation.chapter?.trim() || "Sin capítulo";
-		const documentTitle = item.document?.title ?? "Documento sin título";
-		const key = `${item.document?.id}:${chapter}`;
-		const group = groups.get(key) ?? {
-			label: `${documentTitle} · ${chapter}`,
-			annotations: [],
-		};
-		group.annotations.push(item);
-		groups.set(key, group);
-	}
-
-	return Array.from(groups.values());
 }
