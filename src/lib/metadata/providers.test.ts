@@ -222,7 +222,7 @@ describe("metadata providers", () => {
 								pageCount: 224,
 								imageLinks: {
 									thumbnail:
-										"http://books.google.com/books/content?id=google-nevera&printsec=frontcover&img=1&zoom=2&source=gbs_api",
+										"http://books.google.com/books/content?id=google-nevera&printsec=frontcover&img=1&source=gbs_api",
 								},
 								industryIdentifiers: [
 									{ type: "ISBN_13", identifier: "9788419357182" },
@@ -1486,5 +1486,34 @@ describe("metadata providers", () => {
 
 			expect(response.status).toBe(502);
 		});
+	});
+});
+
+describe("portadas de Google Books", () => {
+	it("usa la chica cuando la grande es el aviso de imagen no disponible", async () => {
+		const cover = "http://books.google.com/books/content?id=x&zoom=1";
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (_url: string, init?: RequestInit) =>
+				init?.method === "HEAD"
+					? new Response(null, { headers: { "content-type": "image/png" } })
+					: Response.json({
+							items: [
+								{
+									id: "x",
+									volumeInfo: {
+										title: "El duelo",
+										imageLinks: { thumbnail: cover },
+									},
+								},
+							],
+						}),
+			),
+		);
+
+		const { searchMetadata } = await import("./providers");
+		const outcome = await searchMetadata("google-books", "el duelo", "book");
+
+		expect(outcome.results[0]?.coverUrl).toBe(cover);
 	});
 });

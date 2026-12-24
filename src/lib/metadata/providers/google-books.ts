@@ -26,7 +26,11 @@ export async function searchGoogleBooks(
 		const data = await fetchJson<{ items?: GoogleBooksItem[] }>(url.toString());
 		return {
 			provider: "google-books",
-			results: data.items?.map(mapGoogleBookItem) ?? [],
+			results: await Promise.all(
+				(data.items ?? []).map((item) =>
+					withRealCover(mapGoogleBookItem(item)),
+				),
+			),
 		};
 	} catch (error) {
 		if (options.fallbackToOpenLibrary && isGoogleBooksQuotaError(error)) {
@@ -52,7 +56,7 @@ export async function getGoogleBookDetails(
 	}
 	const data = await fetchJson<GoogleBooksItem>(url.toString());
 
-	return {
+	return withRealCover<MetadataDetails>({
 		source: "google-books",
 		id,
 		title: data.volumeInfo.title,
@@ -70,7 +74,7 @@ export async function getGoogleBookDetails(
 		description: stripHtml(data.volumeInfo.description),
 		canonicalUrl:
 			data.volumeInfo.canonicalVolumeLink ?? data.volumeInfo.infoLink,
-	};
+	});
 }
 
 export function extractGoogleBookId(value: string) {
@@ -175,6 +179,22 @@ function pickGoogleCover(
 
 function upgradeGoogleCover(url: string) {
 	return url.replace(/zoom=\d+/g, "zoom=2");
+}
+
+// Sin imagen grande, Google responde 200 con un PNG que dice «image not available»; las
+// portadas reales son JPEG. Ante la duda queda la chica, que siempre existe.
+async function withRealCover<T extends { coverUrl?: string }>(book: T) {
+	const { coverUrl } = book;
+	if (!coverUrl?.includes("zoom=2")) return book;
+	const isReal = await fetch(coverUrl, {
+		method: "HEAD",
+		signal: AbortSignal.timeout(3000),
+	})
+		.then((response) => response.headers.get("content-type") === "image/jpeg")
+		.catch(() => false);
+	return isReal
+		? book
+		: { ...book, coverUrl: coverUrl.replace("zoom=2", "zoom=1") };
 }
 
 interface GoogleBooksItem {
