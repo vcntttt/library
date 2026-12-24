@@ -1,4 +1,5 @@
 import { ExternalLink, Minus, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { DateField } from "@/components/date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -178,9 +179,27 @@ export function ObraIdentitySection({
 						}}
 						className="rounded-none border-border bg-background focus-visible:ring-primary"
 					/>
+					<CoverUrlCheck
+						key={values.customCoverUrl}
+						url={values.customCoverUrl}
+					/>
 				</div>
 			</div>
 		</section>
+	);
+}
+
+// Algunas tiendas no dejan mostrar sus imágenes fuera de su sitio: se avisa al pegar la dirección.
+function CoverUrlCheck({ url }: { url: string }) {
+	const [failed, setFailed] = useState(false);
+	if (!url.trim()) return null;
+	return failed ? (
+		<p role="alert" className="text-sm text-destructive">
+			Esta imagen no carga. Puede que su sitio no la deje usar: prueba con una
+			de otro.
+		</p>
+	) : (
+		<img src={url} alt="" className="hidden" onError={() => setFailed(true)} />
 	);
 }
 
