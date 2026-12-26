@@ -267,3 +267,37 @@ it("la sincronización saca los enlaces antiguos válidos de las lecturas del me
 	await owner.mutation(internal.stremio.linkAdded, { userId });
 	expect(await menu()).toEqual({ pending: false, read: 0 });
 });
+
+it("un autoguardado equivalente conserva la fecha de la obra", async () => {
+	const { owner, userId } = await setup();
+	const id = await owner.run(({ db }) =>
+		db.insert("obras", { ...movie, userId }),
+	);
+	await owner.mutation(api.obras.update, { id, patch: { title: " Solaris " } });
+	expect((await owner.run(({ db }) => db.get(id)))?.updatedAt).toBe(1);
+});
+
+it("Jellyfin conserva la fecha si nada cambia y retira metadatos ausentes", async () => {
+	const { owner, userId } = await setup();
+	const { updatedAt, ...fields } = video;
+	const item = { ...fields, kind: "movie" as const, itemId: "j" };
+	const id = await owner.run(({ db }) =>
+		db.insert("jellyfinItems", {
+			...item,
+			updatedAt,
+			userId,
+			serverId: "s",
+			year: 1972,
+		}),
+	);
+	await owner.mutation(internal.jellyfin.apply, {
+		serverId: "s",
+		items: [{ ...item, year: 1972 }],
+	});
+	expect((await owner.run(({ db }) => db.get(id)))?.updatedAt).toBe(1);
+	await owner.mutation(internal.jellyfin.apply, {
+		serverId: "s",
+		items: [item],
+	});
+	expect((await owner.run(({ db }) => db.get(id)))?.year).toBeUndefined();
+});

@@ -1,3 +1,4 @@
+import { replacementChanged } from "./lib/changes";
 import { mapWithConcurrency } from "../src/lib/async";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -948,7 +949,10 @@ async function projectProgressForDocument(
 	{ linking = false }: { linking?: boolean } = {},
 ) {
 	const reading = await loadReading(ctx, document._id);
-	await ctx.db.patch(document._id, { reading: summarizeReading(reading) });
+	const summary = summarizeReading(reading);
+	if (!document.reading || replacementChanged(document.reading, summary)) {
+		await ctx.db.patch(document._id, { reading: summary });
+	}
 	if (!document.obraId) return;
 	const obra = await ctx.db.get(document.obraId);
 	if (!obra || obra.userId !== document.userId) return;

@@ -1,3 +1,4 @@
+import { hasChanges } from "./lib/changes";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -280,7 +281,7 @@ export const update = mutation({
 		}
 
 		const now = Date.now();
-		const nextPatch: Partial<Doc<"obras">> = { updatedAt: now };
+		const nextPatch: Partial<Doc<"obras">> = {};
 
 		if (hasOwn(patch, "title") && patch.title != null) {
 			nextPatch.title = patch.title.trim();
@@ -472,7 +473,9 @@ export const update = mutation({
 				nextPatch.reviewRequestedAt = existing.reviewRequestedAt ?? now;
 		}
 
-		await ctx.db.patch(id, nextPatch);
+		if (hasOwn(patch, "quotes") || hasChanges(existing, nextPatch)) {
+			await ctx.db.patch(id, { ...nextPatch, updatedAt: now });
+		}
 
 		if (hasOwn(patch, "quotes")) {
 			await replaceQuotesForObra(

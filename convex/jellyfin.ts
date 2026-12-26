@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation } from "./_generated/server";
+import { replacementChanged } from "./lib/changes";
 import { type RawJellyfinItem, toJellyfinItems } from "./lib/jellyfin";
 import {
 	applyVideoProgress,
@@ -92,10 +93,18 @@ export const apply = internalMutation({
 				serverId,
 				userId,
 				...videoLink(obra?._id),
-				updatedAt: Date.now(),
 			};
-			if (row) await ctx.db.replace(row._id, values);
-			else await ctx.db.insert("jellyfinItems", values);
+			if (row) {
+				const { _id, _creationTime, updatedAt: _updatedAt, ...previous } = row;
+				if (replacementChanged(previous, values)) {
+					await ctx.db.replace(_id, { ...values, updatedAt: Date.now() });
+				}
+			} else {
+				await ctx.db.insert("jellyfinItems", {
+					...values,
+					updatedAt: Date.now(),
+				});
+			}
 			if (obra) await applyVideoProgress(ctx, obra, item);
 		});
 		// `map` ya recorrió todos los ítems: lo que queda dejó de estar en Jellyfin.
