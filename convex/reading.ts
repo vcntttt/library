@@ -1001,7 +1001,7 @@ function toDocumentView(
 	document: Doc<"readingDocuments">,
 	sources: Doc<"readingSources">[],
 	obras: Doc<"obras">[],
-	reading?: ReturnType<typeof summarizeReading>,
+	reading?: Doc<"readingDocuments">["reading"],
 ) {
 	const match = document.obraId ? undefined : findObraMatch(document, obras);
 	const suggestion = match && { id: match._id, title: match.title };
