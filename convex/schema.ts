@@ -9,6 +9,7 @@ import {
 	obraMetadataValidator,
 	obraStatusValidator,
 	obraTypeValidator,
+	readingSummaryValidator,
 } from "./lib/validators";
 
 export default defineSchema({
@@ -152,6 +153,7 @@ export default defineSchema({
 		fileModifiedAt: v.optional(v.number()),
 		sidecarModifiedAt: v.optional(v.number()),
 		lastSyncedAt: v.optional(v.number()),
+		reading: v.optional(readingSummaryValidator),
 		obraId: v.optional(v.id("obras")),
 		// La persona lo desvinculó: el enlace automático no lo vuelve a tocar.
 		autoLinkDisabled: v.optional(v.boolean()),

@@ -15,6 +15,7 @@ import {
 import {
 	readingAnnotationStatusValidator,
 	readingDocumentInputValidator,
+	readingSummaryValidator,
 } from "./lib/validators";
 import {
 	decideObraProgressPatch,
@@ -44,13 +45,6 @@ export const isIntegrationOwner = query({
 	},
 });
 
-const readingSummary = v.object({
-	startedAt: v.optional(v.number()),
-	finishedAt: v.optional(v.number()),
-	percent: v.optional(v.number()),
-	completed: v.boolean(),
-});
-
 export const listInboxDocuments = query({
 	args: { onlyUnlinked: v.boolean() },
 	returns: v.array(
@@ -67,7 +61,7 @@ export const listInboxDocuments = query({
 					coverUrl: v.optional(v.string()),
 				}),
 			),
-			reading: readingSummary,
+			reading: readingSummaryValidator,
 		}),
 	),
 	handler: async (ctx, { onlyUnlinked }) => {
@@ -88,9 +82,10 @@ export const listInboxDocuments = query({
 			(a, b) => b.updatedAt - a.updatedAt || b._creationTime - a._creationTime,
 		);
 		return Promise.all(
-			documents.map(async ({ _id, sourcePath, title, author, obraId }) => {
+			documents.map(async (document) => {
+				const { _id, sourcePath, title, author, obraId } = document;
 				const [reading, obra] = await Promise.all([
-					loadReading(ctx, _id),
+					documentReading(ctx, document),
 					obraId && ctx.db.get(obraId),
 				]);
 				return {
@@ -107,7 +102,7 @@ export const listInboxDocuments = query({
 									coverUrl: obra.customCoverUrl ?? obra.coverUrl,
 								}
 							: undefined,
-					reading: summarizeReading(reading),
+					reading,
 				};
 			}),
 		);
@@ -139,14 +134,9 @@ export const listDocuments = query({
 						)
 						.order("desc")
 						.collect(),
-					loadReading(ctx, document._id),
+					documentReading(ctx, document),
 				]);
-				return toDocumentView(
-					document,
-					sources,
-					obras,
-					summarizeReading(reading),
-				);
+				return toDocumentView(document, sources, obras, reading);
 			}),
 		);
 	},
@@ -339,6 +329,14 @@ export const autoLinkDocuments = mutation({
 				.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
 				.collect(),
 		]);
+		// Los archivos sin cambios no pasan por upsertDocument. Completa sus resúmenes por lotes.
+		for (const document of documents
+			.filter((row) => !row.reading)
+			.slice(0, 5)) {
+			await ctx.db.patch(document._id, {
+				reading: await documentReading(ctx, document),
+			});
+		}
 		const taken = new Set(documents.map((document) => document.obraId));
 		const obraById = new Map(obras.map((obra) => [obra._id, obra]));
 		let linked = 0;
@@ -769,7 +767,7 @@ async function upsertDocumentForUser(
 	}
 
 	const updatedDocument = await ctx.db.get(documentId);
-	if (updatedDocument?.obraId) {
+	if (updatedDocument) {
 		await projectProgressForDocument(ctx, updatedDocument, now);
 	}
 	return {
@@ -933,16 +931,28 @@ function summarizeReading({
 	};
 }
 
+// Los documentos anteriores al resumen siguen mostrando sus fechas hasta la próxima sincronización.
+async function documentReading(
+	ctx: QueryCtx,
+	document: Doc<"readingDocuments">,
+) {
+	return (
+		document.reading ?? summarizeReading(await loadReading(ctx, document._id))
+	);
+}
+
 async function projectProgressForDocument(
 	ctx: MutationCtx,
 	document: Doc<"readingDocuments">,
 	now: number,
 	{ linking = false }: { linking?: boolean } = {},
 ) {
+	const reading = await loadReading(ctx, document._id);
+	await ctx.db.patch(document._id, { reading: summarizeReading(reading) });
 	if (!document.obraId) return;
 	const obra = await ctx.db.get(document.obraId);
 	if (!obra || obra.userId !== document.userId) return;
-	const { selection, dates } = await loadReading(ctx, document._id);
+	const { selection, dates } = reading;
 	if (
 		selection.currentPercent === undefined &&
 		selection.maxPercent === undefined &&

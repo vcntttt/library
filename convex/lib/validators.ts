@@ -179,6 +179,13 @@ export const readingAnnotationStatusValidator = v.union(
 	v.literal("discarded"),
 );
 
+export const readingSummaryValidator = v.object({
+	startedAt: v.optional(v.number()),
+	finishedAt: v.optional(v.number()),
+	percent: v.optional(v.number()),
+	completed: v.boolean(),
+});
+
 export const readingProgressInputValidator = v.object({
 	deviceId: v.string(),
 	deviceLabel: v.optional(v.string()),
