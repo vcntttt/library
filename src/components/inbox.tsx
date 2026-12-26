@@ -25,23 +25,19 @@ import { fetchMetadataDetails } from "@/lib/metadata/client";
 import type { MetadataSearchResult } from "@/lib/metadata/types";
 import { datesForStatus } from "@/lib/reading/dates";
 import { parseFileName } from "@/lib/reading/matching";
-import type { Obra } from "@/lib/types";
 
 // Todo lo que KOReader, Jellyfin y Stremio encontraron y falta agregar a la biblioteca.
 export function Inbox() {
-	const documents = useQuery(convexApi.reading.listDocuments, { limit: 100 });
-	const obras = useQuery(convexApi.obras.list, { limit: 500 });
+	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
+	const documents = useQuery(convexApi.reading.listInboxDocuments, {
+		onlyUnlinked,
+	});
 	const videos = useQuery(convexApi.videos.listSuggestions, {});
 	const stremio = useQuery(convexApi.stremio.status);
-	const [onlyUnlinked, setOnlyUnlinked] = useState(true);
 	const unlinkedCount =
 		documents &&
 		videos &&
 		documents.filter((document) => !document.obraId).length + videos.length;
-	const visible = documents?.filter(
-		(document) => !onlyUnlinked || !document.obraId,
-	);
-
 	return (
 		<section className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -63,13 +59,13 @@ export function Inbox() {
 				</p>
 			)}
 
-			{visible === undefined || videos === undefined || obras === undefined ? (
+			{documents === undefined || videos === undefined ? (
 				<div className={SUGGESTION_GRID}>
 					{["a", "b", "c", "d", "e"].map((key) => (
 						<Skeleton key={key} className="aspect-[2/3]" />
 					))}
 				</div>
-			) : visible.length + videos.length === 0 ? (
+			) : documents.length + videos.length === 0 ? (
 				<p className="text-sm text-muted-foreground">
 					Todo lo que leíste y viste ya está en tu biblioteca.
 				</p>
@@ -78,13 +74,9 @@ export function Inbox() {
 					{videos.map((item) => (
 						<VideoTile key={item._id} item={item} />
 					))}
-					{visible.map((document) =>
+					{documents.map((document) =>
 						document.obraId ? (
-							<LinkedTile
-								key={document._id}
-								document={document}
-								obra={obras.find((obra) => obra.id === document.obraId)}
-							/>
+							<LinkedTile key={document._id} document={document} />
 						) : (
 							<PendingTile key={document._id} document={document} />
 						),
@@ -171,23 +163,20 @@ function copyPathAction(sourcePath: string): ContextAction {
 }
 
 // Un libro que ya está en la biblioteca: muestra su obra y permite abrirla o desvincularla.
-function LinkedTile({
-	document,
-	obra,
-}: {
-	document: ReadingDocumentView;
-	obra?: Obra;
-}) {
+function LinkedTile({ document }: { document: ReadingDocumentView }) {
+	const { obra, obraId } = document;
 	const { isBusy, link } = useDocumentLink(document._id);
 	const navigate = useNavigate();
 	const openObra = () =>
-		obra && void navigate({ to: "/obra/$obraId", params: { obraId: obra.id } });
+		obra &&
+		obraId &&
+		void navigate({ to: "/obra/$obraId", params: { obraId } });
 
 	return (
 		<SuggestionCard
-			title={obra?.customTitle ?? obra?.title ?? document.title}
-			creator={obra?.customCreator ?? obra?.creator}
-			coverUrl={obra?.customCoverUrl ?? obra?.coverUrl}
+			title={obra?.title ?? document.title}
+			creator={obra?.creator}
+			coverUrl={obra?.coverUrl}
 			isSearchingCover={false}
 			status={describeReading(document.reading)}
 			actions={[

@@ -8,7 +8,7 @@ import { pickCandidate } from "@/lib/reading/matching";
 import type { ObraType } from "@/lib/types";
 
 export type ReadingDocumentView = FunctionReturnType<
-	typeof convexApi.reading.listDocuments
+	typeof convexApi.reading.listInboxDocuments
 >[number];
 
 const shortDate = new Intl.DateTimeFormat("es-CL", {

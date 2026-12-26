@@ -161,6 +161,7 @@ export default defineSchema({
 		.index("by_user_sourceKey", ["userId", "sourceKey"])
 		.index("by_user_documentKey", ["userId", "documentKey"])
 		.index("by_user_fileHash", ["userId", "fileHash"])
+		.index("by_user_obra_updatedAt", ["userId", "obraId", "updatedAt"])
 		.index("by_user_updatedAt", ["userId", "updatedAt"]),
 	readingSources: defineTable({
 		userId: v.id("users"),

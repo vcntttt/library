@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx, query } from "./_generated/server";
+import { pendingBooks } from "./lib/inbox";
 import { isIntegrationOwner } from "./lib/integrationOwner";
 import { applyVideoProgress } from "./lib/video";
 
@@ -44,14 +45,11 @@ export const listSuggestions = query({
 // Si la Bandeja tiene algo por agregar, libros incluidos: sin nada, no se ofrece en el menú.
 export const hasPending = query({
 	args: {},
+	returns: v.boolean(),
 	handler: async (ctx) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return false;
-		const book = await ctx.db
-			.query("readingDocuments")
-			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
-			.filter((q) => q.eq(q.field("obraId"), undefined))
-			.first();
+		const book = await pendingBooks(ctx, userId).first();
 		return Boolean(book) || (await pendingVideos(ctx, userId)).length > 0;
 	},
 });

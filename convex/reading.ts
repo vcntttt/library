@@ -7,6 +7,7 @@ import {
 	type MutationCtx,
 	type QueryCtx,
 } from "./_generated/server";
+import { pendingBooks } from "./lib/inbox";
 import {
 	isIntegrationOwner as checkIntegrationOwner,
 	requireIntegrationOwner,
@@ -43,6 +44,76 @@ export const isIntegrationOwner = query({
 	},
 });
 
+const readingSummary = v.object({
+	startedAt: v.optional(v.number()),
+	finishedAt: v.optional(v.number()),
+	percent: v.optional(v.number()),
+	completed: v.boolean(),
+});
+
+export const listInboxDocuments = query({
+	args: { onlyUnlinked: v.boolean() },
+	returns: v.array(
+		v.object({
+			_id: v.id("readingDocuments"),
+			sourcePath: v.string(),
+			title: v.string(),
+			author: v.optional(v.string()),
+			obraId: v.optional(v.id("obras")),
+			obra: v.optional(
+				v.object({
+					title: v.string(),
+					creator: v.optional(v.string()),
+					coverUrl: v.optional(v.string()),
+				}),
+			),
+			reading: readingSummary,
+		}),
+	),
+	handler: async (ctx, { onlyUnlinked }) => {
+		const userId = await requireUserId(ctx);
+		const [pending, recent] = await Promise.all([
+			pendingBooks(ctx, userId).take(DEFAULT_LIMIT),
+			onlyUnlinked
+				? []
+				: ctx.db
+						.query("readingDocuments")
+						.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
+						.order("desc")
+						.take(DEFAULT_LIMIT),
+		]);
+		// «Ver todos» conserva los pendientes aunque sean anteriores a la página reciente.
+		const documents = [...pending, ...recent.filter((row) => row.obraId)];
+		documents.sort(
+			(a, b) => b.updatedAt - a.updatedAt || b._creationTime - a._creationTime,
+		);
+		return Promise.all(
+			documents.map(async ({ _id, sourcePath, title, author, obraId }) => {
+				const [reading, obra] = await Promise.all([
+					loadReading(ctx, _id),
+					obraId && ctx.db.get(obraId),
+				]);
+				return {
+					_id,
+					sourcePath,
+					title,
+					author,
+					obraId,
+					obra:
+						obra?.userId === userId
+							? {
+									title: obra.customTitle ?? obra.title,
+									creator: obra.customCreator ?? obra.creator,
+									coverUrl: obra.customCoverUrl ?? obra.coverUrl,
+								}
+							: undefined,
+					reading: summarizeReading(reading),
+				};
+			}),
+		);
+	},
+});
+
 export const listDocuments = query({
 	args: { limit: v.optional(v.number()) },
 	handler: async (ctx, { limit }) => {
@@ -60,7 +131,7 @@ export const listDocuments = query({
 		const [rows, obras] = await Promise.all([documentsQuery, obrasQuery]);
 		return Promise.all(
 			rows.map(async (document) => {
-				const [sources, { dates, selection }] = await Promise.all([
+				const [sources, reading] = await Promise.all([
 					ctx.db
 						.query("readingSources")
 						.withIndex("by_document_updatedAt", (q) =>
@@ -70,11 +141,12 @@ export const listDocuments = query({
 						.collect(),
 					loadReading(ctx, document._id),
 				]);
-				return toDocumentView(document, sources, obras, {
-					...dates,
-					percent: selection.maxPercent ?? selection.currentPercent,
-					completed: selection.completionStatus === "complete",
-				});
+				return toDocumentView(
+					document,
+					sources,
+					obras,
+					summarizeReading(reading),
+				);
 			}),
 		);
 	},
@@ -826,10 +898,7 @@ async function markSourceErrorsForUser(
 }
 
 // Lo que se sabe de la lectura de un documento: avance y fechas.
-async function loadReading(
-	ctx: QueryCtx,
-	documentId: Id<"readingDocuments">,
-) {
+async function loadReading(ctx: QueryCtx, documentId: Id<"readingDocuments">) {
 	const [progressRows, annotations] = await Promise.all([
 		ctx.db
 			.query("readingProgress")
@@ -837,9 +906,7 @@ async function loadReading(
 			.collect(),
 		ctx.db
 			.query("readingAnnotations")
-			.withIndex("by_document_sourceKey", (q) =>
-				q.eq("documentId", documentId),
-			)
+			.withIndex("by_document_sourceKey", (q) => q.eq("documentId", documentId))
 			.collect(),
 	]);
 	const selection = selectCanonicalProgress(progressRows);
@@ -853,6 +920,17 @@ async function loadReading(
 			.at(-1),
 	});
 	return { selection, dates };
+}
+
+function summarizeReading({
+	dates,
+	selection,
+}: Awaited<ReturnType<typeof loadReading>>) {
+	return {
+		...dates,
+		percent: selection.maxPercent ?? selection.currentPercent,
+		completed: selection.completionStatus === "complete",
+	};
 }
 
 async function projectProgressForDocument(
@@ -913,12 +991,7 @@ function toDocumentView(
 	document: Doc<"readingDocuments">,
 	sources: Doc<"readingSources">[],
 	obras: Doc<"obras">[],
-	reading?: {
-		startedAt?: number;
-		finishedAt?: number;
-		percent?: number;
-		completed: boolean;
-	},
+	reading?: ReturnType<typeof summarizeReading>,
 ) {
 	const match = document.obraId ? undefined : findObraMatch(document, obras);
 	const suggestion = match && { id: match._id, title: match.title };
