@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, expect, it, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -143,4 +143,127 @@ it("conserva el máximo y las fechas de KOReader al volver a sincronizar", async
 	expect((await owner.run(({ db }) => db.get(documentId)))?.reading).toEqual(
 		expected,
 	);
+});
+
+const video = {
+	title: "Solaris",
+	isAnime: false,
+	ended: true,
+	started: false,
+	played: false,
+	episodesTotal: 0,
+	episodesWatched: 0,
+	updatedAt: 1,
+};
+const movie = {
+	title: video.title,
+	type: "movie" as const,
+	status: "backlog" as const,
+	tags: [],
+	createdAt: 1,
+	updatedAt: 1,
+};
+
+it("el menú no recorre el historial y las sugerencias vuelven al borrar su obra", async () => {
+	const { owner, userId, t } = await setup();
+	const { id, jellyfin, stremio } = await owner.run(async ({ db }) => {
+		const id = await db.insert("obras", { ...movie, userId });
+		const jellyfin = await db.insert("jellyfinItems", {
+			...video,
+			userId,
+			itemId: "j",
+			serverId: "j",
+			kind: "movie",
+			watchedAt: 1,
+		});
+		const stremio = await db.insert("stremioImports", {
+			...video,
+			userId,
+			stremioId: "s",
+			imdbId: "s",
+			type: "movie",
+			mtime: 2,
+			watchedAt: 2,
+		});
+		return { id, jellyfin, stremio };
+	});
+	expect(await t.query(api.videos.hasPending)).toBe(false);
+	expect(await owner.query(api.videos.hasPending)).toBe(true);
+	await owner.mutation(api.videos.link, { id: stremio, obraId: id });
+	expect(await owner.query(api.videos.hasPending)).toBe(true);
+	await owner.mutation(api.videos.link, { id: jellyfin, obraId: id });
+	const { pending, metrics } = await owner.query(async (ctx) => {
+		const pending = await ctx.runQuery(api.videos.hasPending, {});
+		return { pending, metrics: await ctx.meta.getTransactionMetrics() };
+	});
+	expect(pending).toBe(false);
+	expect(metrics.documentsRead.used).toBe(0);
+	expect(await owner.query(api.videos.listSuggestions)).toEqual([]);
+	await owner.mutation(api.obras.remove, { id });
+	expect(await owner.query(api.videos.hasPending)).toBe(true);
+	expect(
+		(await owner.query(api.videos.listSuggestions)).map((item) => item._id),
+	).toEqual([stremio, jellyfin]);
+});
+
+it("respeta la cuenta y recupera enlaces antiguos a obras que ya no existen", async () => {
+	const { owner, userId, t } = await setup();
+	const other = await t.run(({ db }) => db.insert("users", {}));
+	const orphan = await owner.run(async ({ db }) => {
+		const obraId = await db.insert("obras", { ...movie, userId });
+		await db.delete(obraId);
+		await db.insert("jellyfinItems", {
+			...video,
+			userId: other,
+			itemId: "j",
+			serverId: "j",
+			kind: "movie",
+		});
+		return db.insert("stremioImports", {
+			...video,
+			userId,
+			obraId,
+			stremioId: "s",
+			imdbId: "s",
+			type: "movie",
+			mtime: 2,
+		});
+	});
+	const account = t.withIdentity({ subject: other });
+	expect(await account.query(api.videos.hasPending)).toBe(false);
+	expect(await account.query(api.videos.listSuggestions)).toEqual([]);
+	await expect(
+		account.query(api.reading.listInboxDocuments, { onlyUnlinked: true }),
+	).rejects.toThrow("No autorizado");
+	expect(await owner.query(api.videos.hasPending)).toBe(true);
+	expect(
+		(await owner.query(api.videos.listSuggestions)).map((item) => item._id),
+	).toEqual([orphan]);
+});
+
+it("la sincronización saca los enlaces antiguos válidos de las lecturas del menú", async () => {
+	const { owner, userId } = await setup();
+	await owner.run(async ({ db }) => {
+		const obraId = await db.insert("obras", { ...movie, userId });
+		for (let i = 0; i < 100; i++) {
+			await db.insert("stremioImports", {
+				...video,
+				userId,
+				obraId,
+				type: "movie",
+				imdbId: String(i),
+				stremioId: String(i),
+				mtime: i,
+			});
+		}
+	});
+	const menu = () =>
+		owner.query(async (ctx) => {
+			const pending = await ctx.runQuery(api.videos.hasPending, {});
+			const { documentsRead } = await ctx.meta.getTransactionMetrics();
+			return { pending, read: documentsRead.used };
+		});
+	expect((await menu()).pending).toBe(false);
+	await owner.mutation(internal.stremio.linkAdded, { userId });
+	expect(await menu()).toEqual({ pending: false, read: 0 });
 });

@@ -315,8 +315,12 @@ export default defineSchema({
 		kind: v.union(v.literal("series"), v.literal("movie")),
 		...videoFields,
 		obraId: v.optional(v.id("obras")),
+		linkVerified: v.optional(v.literal(true)),
 		updatedAt: v.number(),
-	}).index("by_user_item", ["userId", "itemId"]),
+	})
+		.index("by_user_item", ["userId", "itemId"])
+		.index("by_user_obra", ["userId", "obraId"])
+		.index("by_user_verified_item", ["userId", "linkVerified", "itemId"]),
 	stremioImports: defineTable({
 		userId: v.id("users"),
 		type: v.union(v.literal("movie"), v.literal("series")),
@@ -327,8 +331,15 @@ export default defineSchema({
 		...videoFields,
 		coverUrl: v.optional(v.string()),
 		obraId: v.optional(v.id("obras")),
+		linkVerified: v.optional(v.literal(true)),
 		updatedAt: v.number(),
 	})
+		.index("by_user_obra", ["userId", "obraId"])
+		.index("by_user_verified_updatedAt", [
+			"userId",
+			"linkVerified",
+			"updatedAt",
+		])
 		.index("by_user_type_imdb", ["userId", "type", "imdbId"])
 		.index("by_user_updatedAt", ["userId", "updatedAt"]),
 	notificationWorkerState: defineTable({

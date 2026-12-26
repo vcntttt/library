@@ -6,6 +6,7 @@ import {
 	applyVideoProgress,
 	findObraForVideo,
 	videoFields,
+	videoLink,
 } from "./lib/video";
 
 const itemValidator = v.object({
@@ -90,7 +91,7 @@ export const apply = internalMutation({
 				...item,
 				serverId,
 				userId,
-				obraId: obra?._id,
+				...videoLink(obra?._id),
 				updatedAt: Date.now(),
 			};
 			if (row) await ctx.db.replace(row._id, values);

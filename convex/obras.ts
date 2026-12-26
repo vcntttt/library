@@ -39,6 +39,7 @@ import {
 	obraTypeValidator,
 	updateObraPatchValidator,
 } from "./lib/validators";
+import { videoLink } from "./lib/video";
 
 const DEFAULT_LIMIT = 200;
 const MAX_LIMIT = 500;
@@ -506,19 +507,26 @@ export const remove = mutation({
 			}),
 		);
 
-		// Sin esto, el documento seguiría "vinculado" a una obra inexistente y su progreso dejaría de proyectarse sin aviso.
+		// Al deshacer una incorporación, las importaciones vuelven a la Bandeja.
 		const now = Date.now();
-		const readingDocuments = await ctx.db
+		const documents = ctx.db
 			.query("readingDocuments")
-			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
-			.collect();
-		await Promise.all(
-			readingDocuments
-				.filter((document) => document.obraId === id)
-				.map((document) =>
-					ctx.db.patch(document._id, { obraId: undefined, updatedAt: now }),
-				),
-		);
+			.withIndex("by_user_obra_updatedAt", (q) =>
+				q.eq("userId", userId).eq("obraId", id),
+			);
+		for await (const document of documents) {
+			await ctx.db.patch(document._id, { obraId: undefined, updatedAt: now });
+		}
+		for (const table of ["jellyfinItems", "stremioImports"] as const) {
+			const items = ctx.db
+				.query(table)
+				.withIndex("by_user_obra", (q) =>
+					q.eq("userId", userId).eq("obraId", id),
+				);
+			for await (const item of items) {
+				await ctx.db.patch(item._id, videoLink());
+			}
+		}
 
 		// Alfred no debe recibir avisos de una obra borrada.
 		for (const status of ["pending", "processing"] as const) {

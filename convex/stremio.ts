@@ -14,6 +14,7 @@ import {
 	type QueryCtx,
 	query,
 } from "./_generated/server";
+import { unverifiedStremioImports } from "./lib/inbox";
 import {
 	getImdbId,
 	parseStremioEntries,
@@ -27,6 +28,7 @@ import {
 	applyVideoProgress,
 	findObraForVideo,
 	videoFields,
+	videoLink,
 } from "./lib/video";
 
 const HOUR = 60 * 60 * 1000;
@@ -511,7 +513,7 @@ export const applyItem = internalMutation({
 			...item,
 			userId,
 			accountEmail: connectionRow.email,
-			obraId: obra?._id,
+			...videoLink(obra?._id),
 			updatedAt: Date.now(),
 		};
 		if (imported) await ctx.db.replace(imported._id, values);
@@ -546,20 +548,23 @@ export const linkAdded = internalMutation({
 	args: { userId: v.id("users") },
 	returns: v.null(),
 	handler: async (ctx, { userId }) => {
-		const [rows, obras] = await Promise.all([
-			ctx.db
-				.query("stremioImports")
-				.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
-				.collect(),
-			userObras(ctx, userId),
-		]);
+		const rows = await unverifiedStremioImports(ctx, userId).collect();
+		if (!rows.length) return null;
+		const obras = await userObras(ctx, userId);
+		const existing = new Set(obras.map((obra) => obra._id));
 		await Promise.all(
 			rows.map(async (row) => {
-				if (row.obraId) return;
+				if (row.obraId) {
+					await ctx.db.patch(
+						row._id,
+						videoLink(existing.has(row.obraId) ? row.obraId : undefined),
+					);
+					return;
+				}
 				const video = { ...row, kind: row.type };
 				const obra = findObraForVideo(video, obras);
 				if (!obra) return;
-				await ctx.db.patch(row._id, { obraId: obra._id });
+				await ctx.db.patch(row._id, videoLink(obra._id));
 				await applyVideoProgress(ctx, obra, video);
 			}),
 		);

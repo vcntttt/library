@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { normalizeTitle } from "./obras";
 import { mergeImportedProgress } from "./stremio";
@@ -20,6 +20,12 @@ export const videoFields = {
 	// La última vez que se vio.
 	watchedAt: v.optional(v.number()),
 };
+
+// Los enlaces antiguos pueden apuntar a obras ya borradas. Solo los verificados
+// se excluyen de la Bandeja por índice y se deshacen al eliminar la obra.
+export function videoLink(obraId?: Id<"obras">) {
+	return { obraId, linkVerified: obraId ? (true as const) : undefined };
+}
 
 export type VideoItem = {
 	kind: "series" | "movie";

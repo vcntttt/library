@@ -2,33 +2,27 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { mutation, type QueryCtx, query } from "./_generated/server";
-import { pendingBooks } from "./lib/inbox";
+import { pendingBooks, unverifiedStremioImports } from "./lib/inbox";
 import { isIntegrationOwner } from "./lib/integrationOwner";
-import { applyVideoProgress } from "./lib/video";
+import { applyVideoProgress, videoLink } from "./lib/video";
 
-async function pendingVideos(ctx: QueryCtx, userId: Id<"users">) {
-	const [jellyfin, stremio] = await Promise.all([
-		// El servidor de Jellyfin es de una sola persona.
-		(await isIntegrationOwner(ctx))
-			? ctx.db
-					.query("jellyfinItems")
-					.withIndex("by_user_item", (q) => q.eq("userId", userId))
-					.collect()
-			: [],
-		ctx.db
-			.query("stremioImports")
-			.withIndex("by_user_updatedAt", (q) => q.eq("userId", userId))
-			.collect(),
-	]);
-	const items = [
-		...jellyfin,
-		...stremio.map(({ type, ...row }) => ({ ...row, kind: type })),
-	];
-	// Si la obra enlazada se borró, el título vuelve a sugerirse.
-	const linked = await Promise.all(
-		items.map((item) => item.obraId && ctx.db.get(item.obraId)),
-	);
-	return items.filter((_, index) => !linked[index]);
+// El menú sale al primer resultado. Solo los enlaces anteriores a la verificación
+// necesitan comprobar la obra hasta que su plataforma vuelva a sincronizarse.
+async function* pendingVideos(ctx: QueryCtx, userId: Id<"users">) {
+	if (await isIntegrationOwner(ctx)) {
+		const jellyfin = ctx.db
+			.query("jellyfinItems")
+			.withIndex("by_user_verified_item", (q) =>
+				q.eq("userId", userId).eq("linkVerified", undefined),
+			);
+		for await (const item of jellyfin) {
+			if (!item.obraId || !(await ctx.db.get(item.obraId))) yield item;
+		}
+	}
+	for await (const { type, ...item } of unverifiedStremioImports(ctx, userId)) {
+		if (!item.obraId || !(await ctx.db.get(item.obraId)))
+			yield { ...item, kind: type };
+	}
 }
 
 // Lo visto en Jellyfin y Stremio que aún no es una obra, de lo más reciente a lo más antiguo.
@@ -37,7 +31,8 @@ export const listSuggestions = query({
 	handler: async (ctx) => {
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return [];
-		const items = await pendingVideos(ctx, userId);
+		const items = [];
+		for await (const item of pendingVideos(ctx, userId)) items.push(item);
 		return items.sort((a, b) => (b.watchedAt ?? 0) - (a.watchedAt ?? 0));
 	},
 });
@@ -50,7 +45,11 @@ export const hasPending = query({
 		const userId = await getAuthUserId(ctx);
 		if (!userId) return false;
 		const book = await pendingBooks(ctx, userId).first();
-		return Boolean(book) || (await pendingVideos(ctx, userId)).length > 0;
+		if (book) return true;
+		for await (const item of pendingVideos(ctx, userId)) {
+			if (item) return true;
+		}
+		return false;
 	},
 });
 
@@ -68,7 +67,7 @@ export const link = mutation({
 		if (!userId || item?.userId !== userId || obra?.userId !== userId) {
 			throw new Error("No autorizado.");
 		}
-		await ctx.db.patch(id, { obraId });
+		await ctx.db.patch(id, videoLink(obraId));
 		await applyVideoProgress(
 			ctx,
 			obra,

@@ -9,3 +9,11 @@ export function pendingBooks(ctx: QueryCtx, userId: Id<"users">) {
 		)
 		.order("desc");
 }
+
+export function unverifiedStremioImports(ctx: QueryCtx, userId: Id<"users">) {
+	return ctx.db
+		.query("stremioImports")
+		.withIndex("by_user_verified_updatedAt", (q) =>
+			q.eq("userId", userId).eq("linkVerified", undefined),
+		);
+}
