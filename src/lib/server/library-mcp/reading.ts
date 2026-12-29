@@ -155,6 +155,27 @@ export function registerReadingTools(
 	);
 
 	server.registerTool(
+		"library_list_inbox",
+		{
+			title: "Listar la Bandeja",
+			description:
+				"Lista lo que KOReader, Jellyfin y Stremio encontraron y aún no está en la biblioteca, igual que la Bandeja.",
+			annotations: { readOnlyHint: true },
+		},
+		() =>
+			run(async () => {
+				const [documents, videos] = await Promise.all([
+					client.query(api.reading.listInboxDocuments, { onlyUnlinked: true }),
+					client.query(api.videos.listSuggestions, {}),
+				]);
+				return [
+					...documents.map(({ _id, title }) => ({ id: _id, title })),
+					...videos.map(({ _id, title }) => ({ id: _id, title })),
+				];
+			}),
+	);
+
+	server.registerTool(
 		"library_link_reading_document",
 		{
 			title: "Vincular documento de lectura",
