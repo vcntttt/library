@@ -6,6 +6,7 @@ export interface ReadingSidecarInput {
 	format: ReadingFormat;
 	progress?: unknown;
 	annotations?: unknown;
+	annotationsSourceTimestamp?: number;
 	metadata?: unknown;
 	metadataSourceTimestamp?: number;
 }
@@ -62,6 +63,14 @@ export function parseReadingSidecars(
 		input.metadataSourceTimestamp,
 	);
 
+	const hasMetadata =
+		typeof input.metadata === "string" && Boolean(input.metadata.trim());
+	const useSynceryAnnotations =
+		input.annotations !== undefined &&
+		(!hasMetadata ||
+			(input.annotationsSourceTimestamp ?? 0) >
+				(input.metadataSourceTimestamp ?? 0));
+
 	return {
 		document: {
 			sourceKey: input.sourceKey,
@@ -70,10 +79,9 @@ export function parseReadingSidecars(
 			author: koreader.document.author,
 		},
 		progress: [...parseProgress(input.progress), ...koreader.progress],
-		annotations: [
-			...parseAnnotations(input.annotations),
-			...koreader.annotations,
-		],
+		annotations: useSynceryAnnotations
+			? parseAnnotations(input.annotations)
+			: koreader.annotations,
 	};
 }
 

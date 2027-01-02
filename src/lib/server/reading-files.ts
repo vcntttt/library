@@ -88,14 +88,24 @@ export async function scanReadingBooksDetailed(
 			result.observedSourceKeys.push(sourceKey);
 			try {
 				const quickStats = await inspectBook(bookPath);
-				const sidecarPath = getSidecarPath(bookPath);
-				const sidecarStats = await inspectOptionalFile(sidecarPath);
+				const sidecarPaths = getSidecarPaths(bookPath);
+				const [metadataStats, progressStats, annotationsStats] =
+					await Promise.all([
+						inspectOptionalFile(sidecarPaths.metadata),
+						inspectOptionalFile(sidecarPaths.progress),
+						inspectOptionalFile(sidecarPaths.annotations),
+					]);
+				const sidecarModifiedAt = latestModifiedAt(
+					metadataStats?.mtimeMs,
+					progressStats?.mtimeMs,
+					annotationsStats?.mtimeMs,
+				);
 				const known = knownSources.get(sourceKey);
 				if (
 					known &&
 					known.status !== "error" &&
 					known.fileModifiedAt === quickStats.mtimeMs &&
-					known.sidecarModifiedAt === sidecarStats?.mtimeMs
+					known.sidecarModifiedAt === sidecarModifiedAt
 				) {
 					result.skipped.push(sourceKey);
 					return;
@@ -156,18 +166,33 @@ async function readBookPayload(
 	const fileStats = await readStableFile(bookPath, options.stabilityWindowMs);
 	const sourcePath = relative(root, bookPath).split("\\").join("/");
 	const sourceKey = sourcePath;
-	const sidecarPath = getSidecarPath(bookPath);
-	const [file, metadata] = await Promise.all([
-		readFile(bookPath),
-		readSidecarText(root, sidecarPath, options.stabilityWindowMs),
-	]);
+	const sidecarPaths = getSidecarPaths(bookPath);
+	const [file, metadata, synceryProgress, synceryAnnotations] =
+		await Promise.all([
+			readFile(bookPath),
+			readSidecarText(root, sidecarPaths.metadata, options.stabilityWindowMs),
+			readSidecarJson(root, sidecarPaths.progress, options.stabilityWindowMs),
+			readSidecarJson(
+				root,
+				sidecarPaths.annotations,
+				options.stabilityWindowMs,
+			),
+		]);
 	const parsed = parseReadingSidecars({
 		sourceKey,
 		title: basename(bookPath, extname(bookPath)),
 		format: formatFromExtension(extname(bookPath)),
+		progress: synceryProgress?.value,
+		annotations: synceryAnnotations?.value,
+		annotationsSourceTimestamp: synceryAnnotations?.modifiedAt,
 		metadata: metadata?.value,
 		metadataSourceTimestamp: metadata?.modifiedAt,
 	});
+	const sidecarModifiedAt = latestModifiedAt(
+		metadata?.modifiedAt,
+		synceryProgress?.modifiedAt,
+		synceryAnnotations?.modifiedAt,
+	);
 
 	return {
 		...parsed.document,
@@ -175,19 +200,26 @@ async function readBookPayload(
 		documentKey: createHash("sha256").update(file).digest("hex"),
 		fileHash: createHash("sha256").update(file).digest("hex"),
 		fileModifiedAt: fileStats.mtimeMs,
-		sidecarModifiedAt: metadata?.modifiedAt,
-		annotationsComplete: metadata !== undefined,
+		sidecarModifiedAt,
+		annotationsComplete:
+			metadata !== undefined || synceryAnnotations !== undefined,
 		progress: parsed.progress,
 		annotations: parsed.annotations,
 	};
 }
 
-function getSidecarPath(bookPath: string) {
+function getSidecarPaths(bookPath: string) {
 	const extension = extname(bookPath).toLowerCase();
-	return `${resolve(
+	const bookName = basename(bookPath);
+	const sidecarDirectory = resolve(
 		dirname(bookPath),
 		`${basename(bookPath, extname(bookPath))}.sdr`,
-	)}/metadata${extension}.lua`;
+	);
+	return {
+		metadata: `${sidecarDirectory}/metadata${extension}.lua`,
+		progress: `${sidecarDirectory}/${bookName}.syncery-progress.json`,
+		annotations: `${sidecarDirectory}/${bookName}.syncery-annotations.json`,
+	};
 }
 
 // Evita que un enlace simbólico dentro de la biblioteca lea archivos fuera de ella.
@@ -219,6 +251,32 @@ async function readSidecarText(
 	} catch (error) {
 		throw new Error(`No se pudo leer el sidecar ${path}.`, { cause: error });
 	}
+}
+
+async function readSidecarJson(
+	root: string,
+	path: string,
+	stabilityWindowMs?: number,
+) {
+	const raw = await readSidecarText(root, path, stabilityWindowMs);
+	if (!raw) return undefined;
+	try {
+		return {
+			value: JSON.parse(raw.value) as unknown,
+			modifiedAt: raw.modifiedAt,
+		};
+	} catch (error) {
+		throw new Error(`El sidecar JSON ${path} no es válido.`, { cause: error });
+	}
+}
+
+function latestModifiedAt(...timestamps: Array<number | undefined>) {
+	let latest: number | undefined;
+	for (const timestamp of timestamps) {
+		if (timestamp === undefined) continue;
+		latest = latest === undefined ? timestamp : Math.max(latest, timestamp);
+	}
+	return latest;
 }
 
 async function readStableFile(path: string, stabilityWindowMs?: number) {

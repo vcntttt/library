@@ -186,4 +186,45 @@ expresarte y siendo\
 			expect.objectContaining({ text: "Idea", page: "12" }),
 		]);
 	});
+
+	it("usa las anotaciones del sidecar más reciente sin duplicar cuando conviven lua y syncery", () => {
+		const metadata = `return {
+	annotations = {
+		[1] = { ["text"] = "Antigua", ["pos0"] = "a", ["pos1"] = "b" },
+	},
+}`;
+		const annotations = {
+			annotations: {
+				"a||b": { text: "Antigua", pos0: "a", pos1: "b" },
+				"c||d": { text: "Nueva en Syncery", pos0: "c", pos1: "d" },
+			},
+		};
+
+		const synceryNewer = parseReadingSidecars({
+			sourceKey: "books/mom.epub",
+			title: "El Mom Test",
+			format: "epub",
+			metadata,
+			metadataSourceTimestamp: 1000,
+			annotations,
+			annotationsSourceTimestamp: 2000,
+		});
+		expect(synceryNewer.annotations).toHaveLength(2);
+		expect(synceryNewer.annotations.map((item) => item.text)).toEqual([
+			"Antigua",
+			"Nueva en Syncery",
+		]);
+
+		const metadataNewer = parseReadingSidecars({
+			sourceKey: "books/mom.epub",
+			title: "El Mom Test",
+			format: "epub",
+			metadata,
+			metadataSourceTimestamp: 3000,
+			annotations,
+			annotationsSourceTimestamp: 2000,
+		});
+		expect(metadataNewer.annotations).toHaveLength(1);
+		expect(metadataNewer.annotations[0]?.text).toBe("Antigua");
+	});
 });

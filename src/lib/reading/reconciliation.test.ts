@@ -136,4 +136,24 @@ describe("reading reconciliation", () => {
 		expect(result.currentPercent).toBe(0.3);
 		expect(result.completionStatus).toBe("in-progress");
 	});
+
+	it("conserva completionStatus de metadata.lua si un progreso posterior de Syncery no informa status", () => {
+		const result = selectCanonicalProgress([
+			{
+				percent: 1,
+				maxPercent: 1,
+				sourceTimestamp: 1000,
+				completionStatus: "complete",
+			},
+			{
+				percent: 1,
+				maxPercent: 1,
+				sourceTimestamp: 1005,
+				revision: 42,
+			},
+		]);
+
+		expect(result.currentPercent).toBe(1);
+		expect(result.completionStatus).toBe("complete");
+	});
 });

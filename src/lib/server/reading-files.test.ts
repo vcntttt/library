@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import {
+	mkdir,
+	mkdtemp,
+	rm,
+	symlink,
+	utimes,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readingDocumentInputValidator } from "@convex/lib/validators";
@@ -34,7 +41,7 @@ describe("scanReadingBooks", () => {
 		]);
 	});
 
-	it("ignora los sidecars antiguos de Syncery", async () => {
+	it("importa los sidecars de Syncery cuando no hay metadata.lua", async () => {
 		const root = await mkdtemp(join(tmpdir(), "library-reading-"));
 		temporaryRoots.push(root);
 		const sidecarDirectory = join(root, "El Mom Test.sdr");
@@ -43,25 +50,142 @@ describe("scanReadingBooks", () => {
 		await writeFile(
 			join(sidecarDirectory, "El Mom Test.epub.syncery-progress.json"),
 			JSON.stringify({
-				entries: { linux: { device_id: "linux", percent: 0.42 } },
+				entries: {
+					kindle: {
+						device_id: "kindle",
+						label: "Kindle",
+						percent: 0.656,
+						timestamp: 1798867998,
+						revision: 42,
+					},
+				},
 			}),
 		);
 		await writeFile(
 			join(sidecarDirectory, "El Mom Test.epub.syncery-annotations.json"),
 			JSON.stringify({
 				annotations: {
-					locator: { text: "Una idea.", note: "Volver a ella." },
+					"p1||p2": {
+						text: "Una idea.",
+						note: "Volver a ella.",
+						pos0: "p1",
+						pos1: "p2",
+					},
 				},
 			}),
 		);
 
-		const [book] = await scanReadingBooks(root);
+		const [book] = await scanReadingBooks(root, { stabilityWindowMs: 0 });
 
 		expect(book).toMatchObject({
 			title: "El Mom Test",
 			sourcePath: "El Mom Test.epub",
-			progress: [],
-			annotations: [],
+			annotationsComplete: true,
+			progress: [
+				expect.objectContaining({
+					deviceId: "kindle",
+					percent: 0.656,
+					sourceTimestamp: 1798867998,
+					revision: 42,
+				}),
+			],
+			annotations: [
+				expect.objectContaining({
+					sourceKey: "p1||p2",
+					text: "Una idea.",
+					note: "Volver a ella.",
+				}),
+			],
+		});
+	});
+
+	it("reprocesa el libro si solo cambió syncery-progress.json y conserva timestamps separados", async () => {
+		const root = await mkdtemp(join(tmpdir(), "library-reading-syncery-"));
+		temporaryRoots.push(root);
+		const sidecarDirectory = join(root, "El Mom Test.sdr");
+		await mkdir(sidecarDirectory);
+		await writeFile(join(root, "El Mom Test.epub"), "book");
+		const metadataPath = join(sidecarDirectory, "metadata.epub.lua");
+		const progressPath = join(
+			sidecarDirectory,
+			"El Mom Test.epub.syncery-progress.json",
+		);
+		const annotationsPath = join(
+			sidecarDirectory,
+			"El Mom Test.epub.syncery-annotations.json",
+		);
+		await writeFile(
+			metadataPath,
+			`return {
+	["percent_finished"] = 0.62,
+	["annotations"] = {
+		[1] = { ["text"] = "Desde lua.", ["pos0"] = "p1", ["pos1"] = "p2" },
+	},
+}
+`,
+		);
+		await writeFile(
+			annotationsPath,
+			JSON.stringify({
+				annotations: {
+					"p1||p2": { text: "Desde syncery antiguo.", pos0: "p1", pos1: "p2" },
+				},
+			}),
+		);
+		const tAnnotations = new Date(1798867335000);
+		const tMetadata = new Date(1798867783000);
+		const tProgress = new Date(1798867998000);
+		await utimes(annotationsPath, tAnnotations, tAnnotations);
+		await utimes(metadataPath, tMetadata, tMetadata);
+
+		const first = await scanReadingBooksDetailed(root, {
+			stabilityWindowMs: 0,
+		});
+		expect(first.files[0]?.sidecarModifiedAt).toBe(1798867783000);
+
+		await writeFile(
+			progressPath,
+			JSON.stringify({
+				entries: {
+					kindle: {
+						device_id: "kindle",
+						percent: 0.656,
+						timestamp: 1798867998,
+						revision: 42,
+					},
+				},
+			}),
+		);
+		await utimes(progressPath, tProgress, tProgress);
+
+		const second = await scanReadingBooksDetailed(root, {
+			stabilityWindowMs: 0,
+			knownSources: [
+				{
+					sourceKey: "El Mom Test.epub",
+					fileModifiedAt: first.files[0]?.fileModifiedAt,
+					sidecarModifiedAt: first.files[0]?.sidecarModifiedAt,
+				},
+			],
+		});
+
+		expect(second.skipped).toEqual([]);
+		expect(second.files).toHaveLength(1);
+		expect(second.files[0]).toMatchObject({
+			sidecarModifiedAt: 1798867998000,
+			progress: [
+				expect.objectContaining({
+					deviceId: "kindle",
+					percent: 0.656,
+					sourceTimestamp: 1798867998,
+				}),
+				expect.objectContaining({
+					deviceId: "koreader",
+					percent: 0.62,
+					sourceTimestamp: 1798867783,
+				}),
+			],
+			annotations: [expect.objectContaining({ text: "Desde lua." })],
 		});
 	});
 

@@ -71,10 +71,21 @@ export function selectCanonicalProgress(
 		undefined,
 	);
 
+	const completionStatus =
+		selected?.completionStatus ??
+		progress
+			.filter((candidate) => candidate.completionStatus !== undefined)
+			.reduce<ReadingProgressLike | undefined>((current, candidate) => {
+				if (!current) return candidate;
+				return compareProgressSource(candidate, current) > 0
+					? candidate
+					: current;
+			}, undefined)?.completionStatus;
+
 	return {
 		currentPercent: selected?.percent,
 		maxPercent,
-		completionStatus: selected?.completionStatus,
+		completionStatus,
 		selected,
 	};
 }
